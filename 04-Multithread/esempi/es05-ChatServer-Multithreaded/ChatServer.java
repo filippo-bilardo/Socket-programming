@@ -4,6 +4,23 @@
  * Il registro è protetto da stateLock; gli invii avvengono su una copia fuori dal lock.
  * Avvio: javac -encoding UTF-8 *.java; java ChatServer [porta]
  * Console locale: STATS stampa le metriche; SHUTDOWN chiude listener e connessioni.
+ *
+ * Output atteso del server (due client Java: Client1 scrive "Ciao a tutti",
+ * Client2 scrive "Ciao!", poi entrambi escono con /quit):
+ *   Server in ascolto sulla porta 9999
+ *   Console: STATS oppure SHUTDOWN
+ *   [CONNESSIONE] Client1 da /127.0.0.1:45598
+ *   [STATISTICHE] Client attivi: 1 | Messaggi chat: 0
+ *   [CONNESSIONE] Client2 da /127.0.0.1:44628
+ *   [STATISTICHE] Client attivi: 2 | Messaggi chat: 0
+ *   [Client1] Ciao a tutti
+ *   [STATISTICHE] Client attivi: 2 | Messaggi chat: 1
+ *   [Client2] Ciao!
+ *   [STATISTICHE] Client attivi: 2 | Messaggi chat: 2
+ *   [DISCONNESSIONE] Client2
+ *   [STATISTICHE] Client attivi: 1 | Messaggi chat: 2
+ *   [DISCONNESSIONE] Client1
+ *   [STATISTICHE] Client attivi: 0 | Messaggi chat: 2
  */
 import java.io.BufferedReader;
 import java.io.IOException;

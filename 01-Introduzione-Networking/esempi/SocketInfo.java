@@ -9,6 +9,45 @@
  * 2. Estrae e visualizza tutte le informazioni disponibili
  * 3. Dimostra come accedere agli indirizzi locali e remoti
  * 
+ * Esecuzione: javac SocketInfo.java && java SocketInfo   (serve Internet)
+ *
+ * Output atteso (estratto; indirizzi, porte e buffer variano):
+ *   🌍 Informazioni Rete Locale
+ *   ==============================
+ *   Hostname: pc-laboratorio
+ *   Indirizzo del nome host: 192.168.1.20   (su Ubuntu spesso 127.0.1.1)
+ *
+ *   🔌 Interfacce di Rete:
+ *     eth0 (eth0):
+ *       fe80:0:0:0:a00:27ff:fe4e:66a1%eth0
+ *       192.168.1.20
+ *
+ *   🔍 Test connessione a google.com:80
+ *   ==================================================
+ *   📋 Informazioni Socket
+ *   ==============================
+ *   🏠 Informazioni Locali:
+ *     Indirizzo locale: 192.168.1.20
+ *     Porta locale: 51544            (porta effimera scelta dal sistema)
+ *     Endpoint locale: /192.168.1.20:51544
+ *
+ *   🌐 Informazioni Remote:
+ *     Indirizzo remoto: 142.250.180.142
+ *     Nome host remoto: google.com
+ *     Porta remota: 80
+ *     Endpoint remoto: google.com/142.250.180.142:80
+ *
+ *   🔗 Stato Connessione:
+ *     Connesso: true
+ *     Chiuso: false
+ *     ...
+ *   ⚙️ Opzioni Socket:
+ *     Keep-Alive: false
+ *     TCP NoDelay: false
+ *     SO Linger: -1
+ *     SO Timeout: 0
+ *     ...
+ *
  * @author Socket Programming Course
  * @version 1.0
  */
@@ -75,9 +114,11 @@ public class SocketInfo {
             String hostname = InetAddress.getLocalHost().getHostName();
             System.out.println("Hostname: " + hostname);
             
-            // Indirizzo localhost
+            // getLocalHost() restituisce l'indirizzo associato al nome dell'host, non
+            // necessariamente quello della scheda di rete: su Debian/Ubuntu è spesso 127.0.1.1
+            // (voce di /etc/hosts). Gli indirizzi reali sono elencati sotto, per interfaccia.
             InetAddress localhost = InetAddress.getLocalHost();
-            System.out.println("Localhost: " + localhost.getHostAddress());
+            System.out.println("Indirizzo del nome host: " + localhost.getHostAddress());
             
             // Tutte le interfacce di rete
             System.out.println("\n🔌 Interfacce di Rete:");

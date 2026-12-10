@@ -28,19 +28,17 @@ Il **modello TCP/IP** è più pratico e si basa su 4 livelli:
 1. Accesso Rete  - Ethernet, WiFi
 ```
 
-Ecco la tabella in formato markdown che rappresenta il confronto tra il modello OSI e il modello TCP/IP, includendo anche i protocolli e gli esempi di indirizzi:
+La tabella seguente mette a confronto i due modelli, con alcuni protocolli ed esempi di indirizzi per ciascun livello:
 
-```markdown
-| Modello OSI            | Protocolli/Esempi                     | Modello TCP/IP       |
-|------------------------|---------------------------------------|----------------------|
-| 7 Applicazione         | DHCP, DNS, FTP, HTTP, HTTPS, POP, SMTP, SSH, DNS, POP3, SNTP, ecc... | Applicazione         |
-| 6 Presentazione        |                                       |                      |
-| 5 Sessione             |                                       |                      |
-| 4 Trasporto            | TCP, UDP                              | Trasporto            |
-| 3 Rete                 | IP Address: IPv4, IPv6                | Internet             |
-| 2 Collegamento         | MAC Address                           | Rete fisica          |
-| 1 Fisico               | Ethernet cable, fibre, wireless, coax, ecc... |                      |
-```
+| Modello OSI            | Protocolli/Esempi                                        | Modello TCP/IP       |
+|------------------------|----------------------------------------------------------|----------------------|
+| 7 Applicazione         | DHCP, DNS, FTP, HTTP, HTTPS, POP3, SMTP, SSH, SNTP, ecc. | Applicazione         |
+| 6 Presentazione        | (in TCP/IP inclusa nell'applicazione: TLS, codifiche)    | Applicazione         |
+| 5 Sessione             | (in TCP/IP inclusa nell'applicazione)                    | Applicazione         |
+| 4 Trasporto            | TCP, UDP — numeri di porta                               | Trasporto            |
+| 3 Rete                 | IP (indirizzi IPv4, IPv6), ICMP                          | Internet             |
+| 2 Collegamento         | Ethernet, Wi-Fi — indirizzi MAC                          | Accesso alla rete    |
+| 1 Fisico               | Cavo in rame, fibra, radio, ecc.                         | Accesso alla rete    |
 
 
 ### Indirizzi IP e Porte: Approfondimento Tecnico
@@ -51,17 +49,21 @@ Ecco la tabella in formato markdown che rappresenta il confronto tra il modello 
 ```
 Formato: a.b.c.d (es. 192.168.1.100)
 Range: 0.0.0.0 - 255.255.255.255
-Classi:
-- Classe A: 1.0.0.0   - 126.255.255.255  (8 bit rete)
-- Classe B: 128.0.0.0 - 191.255.255.255  (16 bit rete)
-- Classe C: 192.0.0.0 - 223.255.255.255  (24 bit rete)
+Notazione CIDR: indirizzo/lunghezza del prefisso
+- 192.168.1.0/24 -> 24 bit di rete, 256 indirizzi (192.168.1.0 - 192.168.1.255)
+- 10.0.0.0/8     -> 8 bit di rete, circa 16,7 milioni di indirizzi
 ```
 
+> ℹ️ Le **classi** A (1–126), B (128–191) e C (192–223) sono un sistema storico
+> (*classful addressing*), abbandonato dal 1993 con il **CIDR** (RFC 4632): oggi la
+> lunghezza della parte di rete è indicata dal prefisso `/n` o dalla subnet mask
+> (es. `/24` = `255.255.255.0`) e non dipende più dal primo ottetto.
+
 **Indirizzi Speciali:**
-- `127.0.0.1` - **Loopback** (localhost)
+- `127.0.0.1` - **Loopback** (localhost; in realtà tutta la rete `127.0.0.0/8`)
 - `0.0.0.0` - **Any address** (bind su tutte le interfacce)
-- `192.168.x.x`, `10.x.x.x`, `172.16-31.x.x` - **Reti private**
-- `224.0.0.0-239.255.255.255` - **Multicast**
+- `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` - **Reti private** (RFC 1918)
+- `224.0.0.0/4` (224.0.0.0 - 239.255.255.255) - **Multicast**
 
 **IPv6** (128 bit):
 ```
@@ -102,7 +104,8 @@ Loopback: ::1
 
 ✅ **Orientato alla connessione**: Handshake a 3 vie
 ✅ **Affidabile**: Conferma ricezione, ritrasmissione
-✅ **Controllo di flusso**: Previene congestione
+✅ **Controllo di flusso**: il mittente non invia più dati di quanti il destinatario possa ricevere (finestra di ricezione)
+✅ **Controllo di congestione**: il mittente rallenta quando la rete mostra segni di sovraccarico (perdite, ritardi)
 ✅ **Ordinato**: Pacchetti in sequenza corretta
 
 **Handshake TCP a 3 vie:**

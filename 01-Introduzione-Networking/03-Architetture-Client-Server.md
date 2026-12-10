@@ -15,7 +15,7 @@ Il **modello client-server** è un'architettura distribuita dove:
 - Ha un'interfaccia utente
 - Può essere mobile o desktop
 
-**Server** 🖧:
+**Server** 🗄️:
 - Fornisce servizi
 - Aspetta richieste
 - Gestisce risorse condivise

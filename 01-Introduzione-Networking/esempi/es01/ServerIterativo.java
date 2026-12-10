@@ -12,6 +12,23 @@
  * 
  * javac ServerIterativo.java && java ServerIterativo
  * 
+ * Output atteso del server (un client che invia "Ciao server" e poi "quit"):
+ *   🚀 Avvio Server Echo Iterativo
+ *   👂 In ascolto sulla porta 8840
+ *   ⚠️  Gestione sequenziale: un client alla volta
+ *   🛑 Premi Ctrl+C per fermare il server
+ *   ==================================================
+ *   ⏳ In attesa di connessioni...
+ *   📞 Client #1 connesso da: /127.0.0.1:42624
+ *   [10:40:38] Client #1 → Ciao server
+ *   [10:40:39] Client #1 → quit
+ *   📞 Client #1 disconnesso
+ *   ⏳ In attesa di connessioni...
+ *
+ * Prova didattica: apri due ClientBase. Il secondo si connette (handshake
+ * completato dal sistema operativo, connessione in coda nel backlog), ma
+ * non riceve il benvenuto finché il primo client non digita quit.
+ *
  * @author Socket Programming Course
  * @version 1.0
  */
@@ -40,8 +57,8 @@ public class ServerIterativo {
         System.out.println("📞 Client #" + clientNumber + " connesso da: " + clientAddress);
         
         try (
-            BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
-            PrintWriter out = new PrintWriter(clientSocket.getOutputStream(), true)
+            BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream(), java.nio.charset.StandardCharsets.UTF_8));
+            PrintWriter out = new PrintWriter(new java.io.OutputStreamWriter(clientSocket.getOutputStream(), java.nio.charset.StandardCharsets.UTF_8), true)
         ) {
             // Invia messaggio di benvenuto
             out.println("🎉 Benvenuto nel Server Echo! (Client #" + clientNumber + ")");

@@ -15,27 +15,74 @@ javac -version
 
 # Installazione su Ubuntu/Debian
 sudo apt update
-sudo apt install openjdk-11-jdk
+sudo apt install openjdk-21-jdk
 
-# Installazione su CentOS/RHEL
-sudo yum install java-11-openjdk-devel
+# Installazione su Fedora/RHEL/Rocky
+sudo dnf install java-21-openjdk-devel
+
+# macOS con Homebrew
+brew install openjdk@21
 ```
 
-**Versioni consigliate**: JDK 11+ (LTS) per compatibilità ottimale.
+**Versione consigliata**: **JDK 21 LTS** (o 25 LTS). Gli esempi di rete funzionano già
+dal JDK 11, ma il modulo 04 usa anche i thread virtuali, che richiedono il JDK 21.
+
+#### Windows
+Su Windows scarica lo ZIP o l'installer di **Eclipse Temurin 21** da
+[adoptium.net](https://adoptium.net/temurin/releases/). Se non sei amministratore del
+PC segui l'esercizio [Java e VS Code senza amministratore](esercizi/02-Java_e_VSCode_senza_amministratore.md),
+che spiega come impostare `JAVA_HOME` e `Path` nelle variabili utente. Verifica da
+PowerShell:
+
+```powershell
+java -version
+javac -version
+Get-Command java | Select-Object Source   # Quale java.exe viene usato
+```
 
 #### Variabili d'Ambiente
 ```bash
 # Aggiungi al ~/.bashrc o ~/.profile
-export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+# Il percorso esatto dipende da distribuzione e architettura: verificalo con
+#   readlink -f "$(command -v javac)"   (togli /bin/javac dal risultato)
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 export PATH=$JAVA_HOME/bin:$PATH
 ```
+
+### Console e caratteri UTF-8
+
+Molti esempi del corso stampano lettere accentate ed emoji (✅, 📡, ...). Se nel
+terminale compaiono caratteri come `Ã¨` o `?`, la console non usa UTF-8.
+
+```powershell
+# Windows (PowerShell): imposta la console su UTF-8 per la sessione corrente
+chcp 65001
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+# Con JDK 18 o successivo puoi anche indicarlo esplicitamente a Java
+java -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 NomeClasse
+```
+
+```bash
+# Linux/macOS: verifica che la localizzazione sia UTF-8
+locale            # LANG dovrebbe terminare con .UTF-8, es. it_IT.UTF-8
+```
+
+Ricorda anche di compilare con `javac -encoding UTF-8`, così gli accenti nei
+sorgenti vengono letti correttamente. Il terminale classico `cmd.exe` può non avere
+un font con le emoji: preferisci Windows Terminal o il terminale di VS Code.
+
+Nei programmi di rete la codifica va indicata anche negli stream, per esempio
+`new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)`: fino al
+JDK 17 la codifica predefinita dipende dal sistema operativo (su Windows spesso
+windows-1252), dal JDK 18 è UTF-8.
 
 ### Configurazione IDE
 
 #### IntelliJ IDEA
 ✅ **Configurazione consigliata**:
-- **Project SDK**: Java 11+
-- **Compiler compliance level**: 11
+- **Project SDK**: Java 21
+- **Language level**: 21
 - **Encoding**: UTF-8
 - **Line separator**: Unix (\n)
 
@@ -48,7 +95,7 @@ export PATH=$JAVA_HOME/bin:$PATH
 
 #### Eclipse
 ⚙️ **Configurazioni importanti**:
-- **Compiler compliance**: Java 11+
+- **Compiler compliance**: Java 21
 - **Text file encoding**: UTF-8
 - **New line character**: Unix
 
@@ -58,8 +105,8 @@ export PATH=$JAVA_HOME/bin:$PATH
 ```bash
 # Installazione di utilità di rete
 sudo apt install net-tools iputils-ping telnet curl wget lsof
-# installazione nc
-sudo apt install netcat
+# installazione nc (su Ubuntu/Debian recenti "netcat" è solo un pacchetto virtuale)
+sudo apt install netcat-openbsd
 
 # Navigazione efficace
 alias ll='ls -la'
@@ -81,8 +128,9 @@ function find_process_on_port() {
 # Compilazione singolo file
 javac NomeClasse.java
 
-# Compilazione con classpath
-javac -cp ./lib/* src/*.java
+# Compilazione con classpath: le virgolette impediscono alla shell di espandere
+# l'asterisco, che deve arrivare a javac (significa "tutti i .jar della cartella")
+javac -encoding UTF-8 -cp "lib/*" src/*.java
 
 # Esecuzione
 java NomeClasse
@@ -99,13 +147,13 @@ java -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=5005 NomeClas
 ping google.com
 ping -c 4 192.168.1.1
 
-# Telnet - testa porte TCP
+# Telnet - testa porte TCP (su Windows va abilitato; in alternativa Test-NetConnection)
 telnet google.com 80
 telnet localhost 8080
 
 # Netcat - Swiss army knife di rete
 nc -zv google.com 80        # Port scan
-nc -l 8080                  # Listen su porta
+nc -l 8080                  # Listen su porta (netcat tradizionale: nc -l -p 8080)
 echo "test" | nc localhost 8080  # Invia dati
 ```
 
@@ -132,7 +180,7 @@ lsof -i tcp                # Tutte connessioni TCP
 
 ## 💡 Best Practices, Tips & Tricks
 
-- **Versioni JDK**: Usa versioni LTS (8, 11, 17, 21) per stabilità
+- **Versioni JDK**: Usa versioni LTS (8, 11, 17, 21, 25) per stabilità; per questo corso JDK 21
 - **Encoding**: Sempre UTF-8 per evitare problemi di caratteri
 - **Debugging**: Configura remote debugging per applicazioni server
 - **Logging**: Usa java.util.logging o SLF4J per tracciare operazioni di rete

@@ -9,6 +9,36 @@
  * 2. Client che invia file con progress tracking
  * 3. Protocollo semplice per metadata e controllo integrità
  * 
+ * Avvio (due terminali):
+ *   java FileTransfer server 9999 ./ricevuti
+ *   java FileTransfer client localhost 9999 prova.txt
+ *
+ * Output atteso del client (file di 27,3 KB; l'MD5 dipende dal contenuto):
+ *   📤 Invio file: prova.txt
+ *   📏 Dimensione: 27.3 KB
+ *   🎯 Destinazione: localhost:9999
+ *   🔐 Calcolo checksum...
+ *      MD5: 1505c098cd000cd834f13f66192fdcb2
+ *   📡 Trasferimento in corso...
+ *      Progress: 29% (8.0 KB/27.3 KB)
+ *      Progress: 58% (16.0 KB/27.3 KB)
+ *      Progress: 87% (24.0 KB/27.3 KB)
+ *      Progress: 100% (27.3 KB/27.3 KB)
+ *   ✅ Trasferimento completato: 27.3 KB
+ *   📨 Risposta server: File ricevuto correttamente
+ *   🎉 File inviato con successo!
+ *
+ * Output atteso del server per lo stesso trasferimento:
+ *   🔗 Client connesso: /127.0.0.1:34844
+ *   📄 File: prova.txt
+ *   📏 Dimensione: 27.3 KB
+ *   🔐 Checksum MD5: 1505c098cd000cd834f13f66192fdcb2
+ *   📥 Ricezione in corso...
+ *      Progress: ...  (come nel client)
+ *   ✅ Trasferimento completato: 27.3 KB
+ *   🔍 Verifica integrità: OK
+ *   📁 File salvato: <percorso assoluto>/ricevuti/prova.txt
+ *
  * @author Socket Programming Course
  * @version 1.0
  */

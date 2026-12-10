@@ -820,11 +820,12 @@ Rilascia il 10% di traffico al nuovo servizio prima del 100%:
 public class CanaryDeployment {
     
     public String routeToService(String userId) {
-        int hash = userId.hashCode() % 100;
+        // floorMod restituisce sempre 0..99, anche se hashCode() è negativo
+        int hash = Math.floorMod(userId.hashCode(), 100);
         
         if (hash < 10) {
-            // 10% al nuovo servizio
-            return callService("http://localhost:3003-v2");
+            // 10% al nuovo servizio (v2 in ascolto su una porta diversa)
+            return callService("http://localhost:3013");
         } else {
             // 90% al vecchio servizio
             return callService("http://localhost:3003");
@@ -1224,8 +1225,16 @@ Nessun fallback
 
 ### 12.1 Distributed Tracing
 
+> ℹ️ Gli esempi di questo capitolo usano librerie esterne al JDK: per compilarli
+> vanno aggiunte al progetto (con Maven o Gradle) le dipendenze
+> `io.opentelemetry:opentelemetry-api` e `org.slf4j:slf4j-api` (più
+> un'implementazione come Logback). Sono frammenti illustrativi: i metodi
+> `callAuthService()` & co. non sono definiti.
+
 ```java
+import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Scope;
 
 public class OrderServiceWithTracing {
     private Tracer tracer;
@@ -1256,11 +1265,12 @@ public class ServiceLogging {
     private static Logger logger = LoggerFactory.getLogger(ServiceLogging.class);
 
     public void processOrder(String orderId, String userId) {
-        logger.info("Processing order", 
-            "order_id", orderId,
-            "user_id", userId,
-            "timestamp", System.currentTimeMillis(),
-            "service", "order-service");
+        // SLF4J sostituisce i segnaposto {} con gli argomenti, nell'ordine.
+        // Senza {} gli argomenti verrebbero ignorati.
+        logger.info("Processing order order_id={} user_id={} service={}",
+            orderId, userId, "order-service");
+        // Output (formato dipendente dalla configurazione del logger):
+        // 10:15:00.123 INFO ServiceLogging - Processing order order_id=42 user_id=u7 service=order-service
     }
 }
 ```

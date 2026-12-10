@@ -44,8 +44,7 @@ public class Client {
             while ((bytesRead = input.read(buffer)) != -1) received.write(buffer, 0, bytesRead);
             String response = received.toString(StandardCharsets.UTF_8);
             System.out.println("Risposta dal server: " + response);
-
-            socket.close();
+            // Il socket viene chiuso automaticamente dal try-with-resources.
         } catch (IOException e) {
             e.printStackTrace();
         }

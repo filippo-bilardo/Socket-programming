@@ -12,6 +12,14 @@ Port scanner avanzato che utilizza multithreading per scansionare rapidamente le
 
 ## Utilizzo
 
+> ⚠️ **Uso consentito**: scansiona soltanto `localhost`, i PC del laboratorio indicati
+> dal docente o `scanme.nmap.org` (host messo a disposizione dal progetto Nmap per
+> prove limitate). Scansionare reti o server di altri senza autorizzazione può violare
+> le regole d'uso della rete scolastica e, in Italia, configurare il reato di accesso
+> abusivo o di tentativo (art. 615-ter c.p.); molti provider bloccano o segnalano
+> chi esegue scansioni.
+
+
 ### Sintassi
 ```bash
 java PortScannerMultithread <host> [porta_inizio] [porta_fine] [num_thread]
@@ -20,22 +28,22 @@ java PortScannerMultithread <host> [porta_inizio] [porta_fine] [num_thread]
 ### Parametri
 - **host** (obbligatorio): IP o nome host da scansionare
 - **porta_inizio** (opzionale): Porta iniziale (default: 1)
-- **porta_fine** (opzionale): Porta finale (default: 65535)
+- **porta_fine** (opzionale): Porta finale (default: 1024, massimo 65535)
 - **num_thread** (opzionale): Numero di thread concorrenti (default: 100)
 
 ### Esempi di Utilizzo
 
-#### 1. Scansione completa con parametri di default
+#### 1. Scansione con parametri di default
 ```bash
-java PortScannerMultithread google.com
+java PortScannerMultithread localhost
 ```
-Scansiona tutte le porte (1-65535) su google.com con 100 thread.
+Scansiona le porte 1-1024 del proprio PC con 100 thread.
 
 #### 2. Scansione range specifico
 ```bash
-java PortScannerMultithread 192.168.1.1 1 1000
+java PortScannerMultithread 192.168.1.100 1 1000
 ```
-Scansiona le porte 1-1000 su 192.168.1.1.
+Scansiona le porte 1-1000 del PC del laboratorio indicato dal docente (sostituisci l'indirizzo).
 
 #### 3. Scansione veloce con più thread
 ```bash
@@ -68,14 +76,14 @@ Esegui lo script di test incluso:
 ```
 🔍 Avvio scansione porte
 ==================================================
-🎯 Target: google.com
+🎯 Target: localhost
 📊 Range porte: 1-1000 (1000 porte totali)
 🧵 Thread concorrenti: 100
 ⏱️  Timeout per porta: 1000 ms
 ==================================================
 
-✅ APERTA: google.com:80 (HTTP)
-✅ APERTA: google.com:443 (HTTPS)
+✅ APERTA: localhost:22 (SSH)
+✅ APERTA: localhost:80 (HTTP)
 📊 Progress: 45.2% (452/1000) - Aperte: 2
 ```
 
@@ -84,7 +92,7 @@ Esegui lo script di test incluso:
 ============================================================
 📋 RISULTATI SCANSIONE COMPLETA
 ============================================================
-🎯 Host: google.com
+🎯 Host: localhost
 📊 Range: 1-1000
 ⏱️  Durata: 12.34 secondi
 🔢 Porte totali: 1000
@@ -93,8 +101,8 @@ Esegui lo script di test incluso:
 
 🔓 PORTE APERTE TROVATE:
 ------------------------------
+  22 (SSH)
   80 (HTTP)
-  443 (HTTPS)
 
 ⚡ Performance: 81.0 porte/secondo
 ============================================================
@@ -143,8 +151,12 @@ Il programma identifica automaticamente i servizi comuni:
 ## Esempi Target di Test
 - **scanme.nmap.org**: Host pubblico per test di port scanning
 - **localhost**: Per testare servizi locali
-- **192.168.1.1**: Router di rete tipico
-- **google.com**: Test servizi web pubblici
+- **PC del laboratorio**: solo quelli indicati dal docente
 
 ## Note di Sicurezza
-⚠️ **Importante**: Utilizzare solo su host di propria proprietà o con esplicita autorizzazione. Il port scanning non autorizzato può essere considerato illegale in alcune giurisdizioni.
+> ⚠️ **Uso consentito**: scansiona soltanto `localhost`, i PC del laboratorio indicati
+> dal docente o `scanme.nmap.org` (host messo a disposizione dal progetto Nmap per
+> prove limitate). Scansionare reti o server di altri senza autorizzazione può violare
+> le regole d'uso della rete scolastica e, in Italia, configurare il reato di accesso
+> abusivo o di tentativo (art. 615-ter c.p.); molti provider bloccano o segnalano
+> chi esegue scansioni.

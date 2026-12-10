@@ -9,6 +9,26 @@
  * 2. Se la connessione ha successo, la porta è aperta
  * 3. Gestisce le eccezioni per determinare lo stato della porta
  * 
+ * Esecuzione: javac TestConnettivita.java && java TestConnettivita
+ *
+ * Output atteso (dipende dai servizi attivi sul PC e dalla rete):
+ *   🔍 Test connettività su localhost
+ *   ========================================
+ *   Porta 22: ✅ APERTA
+ *   Connessione fallita: Connection refused
+ *   Porta 80: ❌ CHIUSA
+ *   ...
+ *   Connessione fallita: Connection refused
+ *   Porta 5432: ❌ CHIUSA
+ *
+ *   🌐 Test su host remoto
+ *   ========================================
+ *   google.com:80 ✅ APERTA
+ *   google.com:443 ✅ APERTA
+ *
+ * "Connection refused" = l'host ha risposto con RST (nessun processo in ascolto);
+ * "Timeout" = nessuna risposta entro 1 s (host irraggiungibile o firewall).
+ *
  * @author Socket Programming Course
  * @version 1.0
  */

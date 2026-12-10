@@ -12,6 +12,17 @@
  * 
  * javac ServerConcorrente.java && java ServerConcorrente
  * 
+ * Output atteso del server con due client collegati contemporaneamente
+ * (i nomi dei thread del pool possono variare):
+ *   🚀 Avvio Server Echo Concorrente
+ *   👂 In ascolto sulla porta 8841
+ *   ...
+ *   📞 Client #1 connesso da: /127.0.0.1:50110 [Thread: pool-1-thread-1]
+ *   📞 Client #2 connesso da: /127.0.0.1:50112 [Thread: pool-1-thread-2]
+ *   [10:41:02] Client #1 → slow prova
+ *   [10:41:03] Client #2 → ciao        (risponde subito: il client 1 non lo blocca)
+ *   ...
+ *
  * @author Socket Programming Course
  * @version 1.0
  */
@@ -59,8 +70,8 @@ public class ServerConcorrente {
                              " [Thread: " + threadName + "]");
             
             try (
-                BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
-                PrintWriter out = new PrintWriter(clientSocket.getOutputStream(), true)
+                BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream(), java.nio.charset.StandardCharsets.UTF_8));
+                PrintWriter out = new PrintWriter(new java.io.OutputStreamWriter(clientSocket.getOutputStream(), java.nio.charset.StandardCharsets.UTF_8), true)
             ) {
                 // Invia messaggio di benvenuto
                 out.println("🎉 Benvenuto nel Server Echo Concorrente! (Client #" + clientId + ")");

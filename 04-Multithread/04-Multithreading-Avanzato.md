@@ -1,8 +1,11 @@
-# Multithreading avanzato: pool, errori, timeout e arresto
+# 4. Multithreading avanzato: pool, errori, timeout e arresto
 
+## Introduzione
 Dopo il [server con un thread per client](02-Server-Multithreaded.md) e la [sincronizzazione dei dati](03-Sincronizzazione-Risorse-Condivise.md), affrontiamo il controllo delle risorse e il ciclo di vita del servizio. Gli esempi richiedono JDK 11+ e non usano librerie esterne. Per i thread virtuali, che richiedono JDK 21+, consulta la [guida Java](01-Multithreading-Java.md#13-thread-virtuali-java-21-e-successivi).
 
-## 1. Separare compiti e thread
+## Teoria
+
+### 1. Separare compiti e thread
 
 Creare un thread di piattaforma per ogni connessione permette concorrenza, ma consuma memoria e risorse del sistema operativo. Un `ExecutorService` riceve i compiti `Runnable` e ne gestisce l'esecuzione. I worker vengono riutilizzati: il compito resta un gestore con un socket di cui è responsabile.
 
@@ -24,7 +27,7 @@ ScheduledExecutorService scheduled = Executors.newScheduledThreadPool(2);
 
 Il numero di thread, i task in coda e i socket aperti sono grandezze diverse. Un fixed pool limita i worker ma può accumulare un numero crescente di socket in attesa. Il backlog TCP del sistema operativo riguarda connessioni in attesa di `accept()` e non sostituisce una coda applicativa limitata.
 
-### Worker, coda e rifiuti
+#### Worker, coda e rifiuti
 
 Con un `ThreadPoolExecutor`, i task avviano nuovi worker fino a `corePoolSize`; poi vengono accodati. Solo quando la coda è piena il pool può crescere fino a `maximumPoolSize`. Se anche quel limite è raggiunto, interviene la politica di rifiuto.
 
@@ -36,7 +39,7 @@ Con un `ThreadPoolExecutor`, i task avviano nuovi worker fino a `corePoolSize`; 
 
 Per connessioni persistenti un worker può restare occupato anche senza richieste. Dimensiona il pool considerando durata delle sessioni, memoria, CPU e risorse esterne. Misura il comportamento con client lenti e sovraccarico; più worker non garantiscono maggiore velocità.
 
-## 2. Errori e timeout nel gestore
+### 2. Errori e timeout nel gestore
 
 Un errore di una richiesta non deve necessariamente terminare la sessione. Un errore di trasporto, EOF o timeout può invece concluderla. Con `readLine()`, EOF ordinario è `null`; con letture binarie come `readUTF()` può essere `EOFException`.
 
@@ -94,7 +97,7 @@ public class ClientHandlerWithExceptionHandling implements Runnable {
 
 Per il timeout di connessione lato client usa un socket inizialmente non connesso e `connect(indirizzo, millisecondi)`. Un timeout su `Future.get()` limita l'attesa del chiamante senza cancellare il task; `cancel(true)` tenta l'interruzione, che il lavoro deve gestire.
 
-### Eccezioni non catturate
+#### Eccezioni non catturate
 
 Una `RuntimeException` non catturata termina il thread che esegue `run()`; non viene rilanciata nel thread che ha chiamato `start()`. Il processo può proseguire se restano altri thread non daemon. Pulizia delle risorse e stato condiviso restano responsabilità del programma.
 
@@ -121,7 +124,7 @@ thread.start();
 
 Con `execute()` un'eccezione non catturata può terminare il worker, che il pool può sostituire. Con `submit()` il fallimento viene conservato nel `Future`: leggi il risultato con `get()` e gestisci `ExecutionException`, altrimenti l'errore può passare inosservato. Non usare l'handler come sostituto della gestione degli errori di protocollo.
 
-## 3. Un server con coda limitata e arresto coordinato
+### 3. Un server con coda limitata e arresto coordinato
 
 Questo esempio ammette fino a 10 gestori in esecuzione e 20 socket in coda. Il socket appena accettato oltre tale capacità viene chiuso. Il limite riguarda il lavoro applicativo ammesso; il listener e la connessione appena accettata sono risorse aggiuntive transitorie.
 
@@ -233,7 +236,7 @@ L'arresto ha due fasi: non accetta più connessioni e attende per due secondi; p
 
 Non chiamare questo `shutdown()` da un task del medesimo pool: attenderebbe anche la propria terminazione. Un supervisore o lo shutdown hook deve coordinare la chiusura. L'esempio di [pool con statistiche](esempi/ConnectionPoolServer.java) applica invece una politica di annullamento immediato: distingue connessioni attive, accodate, completate e rifiutate.
 
-## 4. Logging e diagnosi
+### 4. Logging e diagnosi
 
 Un log utile contiene istante, livello, nome del thread e identificativo della connessione. Le stampe aiutano a osservare un'esecuzione ma ne modificano i tempi: non sono una prova di assenza di race condition. Il nome del thread aiuta anche a interpretare un thread dump quando un gestore resta bloccato.
 
@@ -273,26 +276,58 @@ public class ServerLogger {
 
 Per un servizio reale definisci livelli, destinazione, rotazione e trattamento dei dati ricevuti. Non acquisire il lock dello stato del server per effettuare operazioni lente sul file di log. Un logger asincrono richiede a sua volta una coda limitata e una politica quando è piena.
 
-## 5. Esercizi e prove osservabili
+## 🔗 Esempi di Riferimento
 
-1. **Calcolatrice:** riprendi l'esercizio della guida base e aggiungi un massimo di cinque worker, coda limitata e timeout di lettura. Specifica risposte per operazioni errate, numeri non validi e divisione per zero. Tieni occupati tutti i worker e la coda: le connessioni eccedenti devono essere chiuse e il server deve restare utilizzabile dopo il sovraccarico.
-2. **Arresto:** lascia client inattivi e task in coda, poi arresta il server. Verifica la chiusura del listener, l'uscita dei lettori e la chiusura dei socket accodati.
-3. **Errori isolati:** invia una richiesta non valida e poi una valida sulla stessa sessione. Una disconnessione improvvisa non deve impedire le risposte agli altri client.
-4. **Log centralizzato:** ricevi record da più client, conserva timestamp e livello, poi prevedi query degli ultimi cinque minuti. Definisci risposte multiriga con terminatore e controlla la concorrenza secondo la [guida sullo stato condiviso](03-Sincronizzazione-Risorse-Condivise.md).
+- `GracefulServer` (sezione 3) è un programma completo con coda limitata e arresto coordinato: salvalo in `GracefulServer.java` insieme a `ClientHandlerWithExceptionHandling` (sezione 2) e compila entrambi con il comando indicato nella sezione 3.
+- [ConnectionPoolServer](esempi/ConnectionPoolServer.java) - Pool fisso di worker, da confrontare con la coda limitata di questa guida.
+- [Esercizi del modulo](esercizi/README.md) - Server base, dispenser, prenotazioni e chat.
+- Riferimenti: [ThreadPoolExecutor: worker, code e rifiuti](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html), [ExecutorService: esecuzione e arresto](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ExecutorService.html), [Socket: timeout e chiusura](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/Socket.html), [PrintWriter: checkError](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/PrintWriter.html).
 
-**Autovalutazione:**
+## 💡 Best Practices, Tips & Tricks
 
-- Un fixed pool limita anche i socket accodati? **No:** la sua coda è senza limite.
-- `shutdownNow()` chiude automaticamente i socket? **No:** il programma deve gestirne la proprietà e la chiusura.
-- `setSoTimeout()` limita le scritture? **No:** riguarda le letture bloccanti.
-- Un'eccezione di un task passato a `submit()` arriva sempre all'`UncaughtExceptionHandler`? **No:** viene conservata nel `Future`.
-- Perché l'ammissione deve coordinarsi con lo shutdown? **Per evitare di registrare un nuovo socket dopo la pulizia finale.**
+- Limita **sia i worker sia la coda** (`ThreadPoolExecutor` con `ArrayBlockingQueue`) e chiudi il socket delle connessioni rifiutate.
+- Imposta un **timeout di lettura** su ogni socket accettato.
+- Cattura le eccezioni **dentro** il task: un errore su un client non deve fermare gli altri.
+- Coordina **ammissione e arresto**: dopo lo shutdown nessun nuovo socket deve essere registrato.
+- Allo spegnimento chiudi il listener, poi i socket attivi e quelli dei task rimasti in coda.
+- Nei log includi thread, endpoint del client ed esito della richiesta.
 
-## Riferimenti ufficiali
+⚠️ **Errori comuni da evitare**:
+- Credere che `Executors.newFixedThreadPool(n)` limiti le connessioni: la sua coda è illimitata.
+- Aspettarsi che `shutdownNow()` chiuda i socket.
+- Fare operazioni lente di log tenendo il lock dello stato del server.
 
-- [ThreadPoolExecutor: worker, code e rifiuti](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html)
-- [ExecutorService: esecuzione e arresto](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ExecutorService.html)
-- [Socket: timeout e chiusura](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/Socket.html)
-- [PrintWriter: checkError](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/PrintWriter.html)
+## 🧠 Verifica dell'Apprendimento
 
-[Indice del modulo](README.md) · [Prima: sincronizzazione](03-Sincronizzazione-Risorse-Condivise.md) · [Esercizi](esercizi/README.md) · [Modulo successivo: UDP](../05-Socket-UDP/README.md)
+### Domande a Scelta Multipla
+
+1. **Un `Executors.newFixedThreadPool(5)` limita il numero di socket in attesa di essere serviti?**  
+    a) Sì, a 5  
+    b) No: la coda interna è illimitata  
+    c) Sì, a 5 più 5 in coda
+
+2. **Un task inviato con `submit()` lancia un'eccezione. Dove finisce?**  
+    a) Nell'`UncaughtExceptionHandler` del thread  
+    b) Viene conservata nel `Future` e rilanciata da `get()`  
+    c) Termina l'intero programma
+
+3. **Che cosa limita `setSoTimeout()`?**  
+    a) Le letture bloccanti sul socket  
+    b) Le scritture sul socket  
+    c) La durata complessiva della connessione
+
+### Risposte alle Domande
+1. **Risposta corretta: b)** Il pool limita i worker, non i task accodati: con molti client i socket aperti crescono senza limite.
+2. **Risposta corretta: b)** Con `execute()` l'eccezione arriverebbe invece all'handler del thread; con `submit()` resta nel `Future`.
+3. **Risposta corretta: a)** Per le scritture e per la durata totale servono altri meccanismi.
+
+### Proposte di Esercizi
+- *Esercizio 1 (Facile): Errori isolati.* Invia una richiesta non valida e poi una valida sulla stessa sessione. Una disconnessione improvvisa non deve impedire le risposte agli altri client.
+- *Esercizio 2 (Intermedio): Calcolatrice.* Riprendi l'esercizio della guida 02 e aggiungi un massimo di cinque worker, coda limitata e timeout di lettura. Specifica le risposte per operazioni errate, numeri non validi e divisione per zero. Con worker e coda occupati, le connessioni eccedenti devono essere chiuse e il server deve restare utilizzabile.
+- *Esercizio 3 (Intermedio): Arresto.* Lascia client inattivi e task in coda, poi arresta il server. Verifica la chiusura del listener, l'uscita dei lettori e la chiusura dei socket accodati.
+- *Esercizio 4 (Avanzato): Log centralizzato.* Ricevi record da più client, conserva timestamp e livello e prevedi una query degli ultimi cinque minuti. Definisci risposte multiriga con terminatore e gestisci la concorrenza secondo la [guida sullo stato condiviso](03-Sincronizzazione-Risorse-Condivise.md).
+
+## Navigazione del Corso
+- [📑 Torna all'Indice del Corso](../README.md)
+- [⬅️ Guida Precedente](03-Sincronizzazione-Risorse-Condivise.md)
+- [➡️ Modulo Successivo: Socket UDP](../05-Socket-UDP/06-Il-protocollo-UDP.md)

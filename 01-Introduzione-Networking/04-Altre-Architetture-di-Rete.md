@@ -8,7 +8,7 @@ Un'architettura di rete definisce come i nodi (computer, server, dispositivi) co
 2. **Peer-to-Peer (P2P)** - Modello decentralizzato
 3. **Hybrid** - Combinazione di entrambi
 4. **Publish-Subscribe** - Modello event-driven
-5. **Master-Slave** - Sincronizzazione gerarchica
+5. **Primary-Replica** (un tempo detta *master-slave*) - Replicazione gerarchica
 
 ---
 
@@ -68,10 +68,14 @@ Client → Richiesta → Server
          ← Risposta ←
 ```
 
-**Publish-Subscribe (Pull)**
+**Polling (pull)**
 ```
-Client → Chiede aggiornamenti → Server
+Client → Ci sono novità? → Server
+       ← Sì/No (dati) ←
 ```
+Il client interroga periodicamente il server. Nel modello **publish-subscribe**
+(§5.2) avviene il contrario: il client si iscrive una volta e il server o il broker
+gli **spinge** (push) ogni nuovo evento.
 
 ---
 
@@ -383,7 +387,12 @@ public class CentralServer {
     }
 
     public Map<String, PeerInfo> getPeers() {
-        return new HashMap<>(registeredPeers);
+        // La copia itera sulla mappa: con Collections.synchronizedMap l'iterazione
+        // va fatta tenendo il lock della mappa, altrimenti una registrazione
+        // concorrente può causare ConcurrentModificationException.
+        synchronized (registeredPeers) {
+            return new HashMap<>(registeredPeers);
+        }
     }
 
     public static void main(String[] args) throws IOException {
@@ -589,23 +598,28 @@ public class HybridPeer {
 
 ## Capitolo 5: Altre Architetture
 
-### 5.1 Master-Slave (Replication)
+### 5.1 Primary-Replica (Replication)
+
+Il termine storico *master-slave* è oggi sostituito da **primary/replica** (o
+*leader/follower*) nella documentazione di database e sistemi distribuiti.
 
 ```
         ┌────────────┐
-        │   Master   │
+        │  Primary   │
         │(write+read)│
         └──────┬─────┘
                │
         ┌──────┼──────┐
         ▼      ▼      ▼
      ┌─────┐┌─────┐┌─────┐
-     │ S1  ││ S2  ││ S3  │
+     │ R1  ││ R2  ││ R3  │
      │(ro) ││(ro) ││(ro) │
      └─────┘└─────┘└─────┘
 ```
 
-Usa: Database replication, Backup
+Il primary accetta le scritture e le propaga alle repliche, che servono le letture (ro = read only).
+
+Usa: replica dei database (es. PostgreSQL, MySQL), backup, distribuzione del carico in lettura
 
 ### 5.2 Publish-Subscribe (Event-Driven)
 
@@ -664,11 +678,11 @@ Sviluppa una chat hybrid dove:
 - P2P per messaggi diretti tra peer
 - Fallback a server se P2P non disponibile
 
-### Esercizio 4: Master-Slave Database
-Realizza un database master-slave dove:
-- Master accetta write
-- Slave replica i dati
-- Failover automatico se master cade
+### Esercizio 4: Database Primary-Replica
+Realizza un database primary-replica dove:
+- il primary accetta le scritture
+- le repliche ricevono e applicano le modifiche
+- se il primary cade, una replica viene promossa (failover)
 
 ---
 
@@ -736,7 +750,7 @@ Bitcoin usa quale architettura?
 A) Client-Server  
 B) P2P pura  
 C) Hybrid  
-D) Master-Slave  
+D) Primary-Replica  
 
 **Risposta corretta: B**
 
@@ -785,7 +799,7 @@ La scelta dipende dai requisiti:
 - **Scalabilità e resilienza** → P2P
 - **Equilibrio** → Hybrid
 - **Event-driven** → Publish-Subscribe
-- **Replicazione** → Master-Slave
+- **Replicazione** → Primary-Replica
 
 Non esiste una "migliore": ogni architettura ha il suo caso d'uso ideale.
 

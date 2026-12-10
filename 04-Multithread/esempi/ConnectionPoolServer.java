@@ -10,6 +10,41 @@
  * 2. Limitazione delle connessioni concorrenti
  * 3. Monitoring delle risorse e statistiche
  * 
+ * Avvio: java ConnectionPoolServer 8080 50 5 20
+ *        (porta, max connessioni, worker core, worker massimi)
+ *
+ * Output atteso del server all'avvio:
+ *   🏊 Connection Pool Server
+ *      Porta: 8080
+ *      Max Connessioni: 50
+ *      Thread Pool: 5-20 (keep-alive: 60s)
+ *   🛑 Premi Ctrl+C per fermare
+ *   ==================================================
+ *   ✅ Server avviato e in ascolto...
+ *
+ * Sessione di un client testuale (es. "nc localhost 8080") che invia
+ * info, stats, echo ciao, quit; "> " è il prompt senza newline:
+ *   🏊 Benvenuto nel Connection Pool Server!
+ *   Comandi disponibili: info, stats, echo <messaggio>, quit
+ *   > ℹ️ Informazioni connessione:
+ *      Client: /127.0.0.1:48984
+ *      Thread: ClientHandler-1
+ *      Timeout: 30000ms
+ *   > 📊 Statistiche server:
+ *      Connessioni attive: 1
+ *      Totale connessioni: 1
+ *      Thread pool attivi: 1
+ *   > 📢 Echo: ciao
+ *   > 👋 Arrivederci!
+ *
+ * Alla chiusura con Ctrl+C il server stampa le statistiche finali:
+ *   📈 STATISTICHE FINALI
+ *      Totale connessioni gestite: 1
+ *      Connessioni completate: 1
+ *      Connessioni rifiutate: 0
+ *      Tasks completati: 1
+ *   ✅ Server arrestato
+ *
  * @author Socket Programming Course
  * @version 1.0
  */

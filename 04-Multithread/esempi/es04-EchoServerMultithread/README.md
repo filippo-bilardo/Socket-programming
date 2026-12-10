@@ -2,14 +2,21 @@
 
 ## Introduzione
 
-Tre approcci per implementare un server echo concorrente. Ogni messaggio torna al mittente; il broadcast viene aggiunto nell’esercizio finale per ottenere una chat. I file `Server.java` e `Client.java` usano invece un echo di byte sulla porta 9876, con EOF della richiesta tramite `shutdownOutput()`; i programmi di questo README usano righe sulla porta 5000.
+Questo README contiene **due esempi distinti**, da non mescolare:
+
+| Parte | File | Porta | Protocollo |
+|---|---|---|---|
+| A — Echo di byte | [Server.java](Server.java), [Server.js](Server.js), [Client.java](Client.java) (file presenti nella cartella) | **9876** | Byte grezzi; il client segnala la fine della richiesta con `shutdownOutput()` e legge fino a EOF |
+| B — Tre varianti di server concorrente | `ChatServerThread`, `ChatServerRunnable`, `ChatServerLambda` (codice da copiare dalle sezioni sotto) | **5000** | Righe di testo UTF-8 |
+
+Un client della parte A non dialoga con un server della parte B e viceversa. In entrambi i casi ogni messaggio torna al solo mittente; il broadcast viene aggiunto nell'[esempio di chat](../es05-ChatServer-Multithreaded/README.md) per ottenere una chat.
 
 Tre varianti:
 1. **Thread** - Approccio tradizionale ed esplicito
 2. **Runnable** - Approccio modulare e flessibile
 3. **Lambda** - Approccio moderno e conciso
 
-## Versione Node.js di Server.java — porta 9876
+## Parte A — Echo di byte (Server.java / Server.js), porta 9876
 
 [Server.js](Server.js) riproduce l'echo di byte di [Server.java](Server.java), con timeout di inattività di 30 secondi. Richiede Node.js e usa soltanto il modulo integrato `node:net`, senza installazioni npm.
 
@@ -35,6 +42,8 @@ La versione Node.js gestisce più connessioni attraverso l'event loop e l'I/O no
 Queste due versioni non aggiungono prefissi o delimitatori e non effettuano broadcast. Le tre varianti Java illustrate sotto usano invece righe e la porta 5000. Documentazione: [socket e server TCP Node.js](https://nodejs.org/api/net.html), [stream e pipe](https://nodejs.org/api/stream.html#readablepipedestination-options).
 
 ---
+
+## Parte B — Tre varianti a righe, porta 5000
 
 ## Versione 1: Con Estensione di Thread
 

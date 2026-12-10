@@ -68,7 +68,9 @@ Device Mobile              Rete Mobile          Server
 
 In linea teorica, potresti aprire una connessione socket TCP dal tuo dispositivo mobile a un server e mantenere quella connessione aperta per tutta la sessione dell'utente. Tuttavia, nella pratica questo non è consigliabile per le applicazioni mobili. I router e i gateway di rete mobile hanno timeout che disconnettono le connessioni inattive. Inoltre, mantenere una socket aperta consuma batteria costantemente.
 
-HTTP REST è la scelta molto più pratica. Ogni richiesta HTTP apre una connessione, invia i dati, riceve la risposta e chiude la connessione. Sebbene questo comporti overhead di connessione, il vantaggio è che la connessione viene chiusa quando non in uso, risparmiando batteria. HTTP inoltre passa attraverso proxy e firewall molto più facilmente di una socket TCP raw.
+HTTP/REST è di solito la scelta più pratica. Non è vero che ogni richiesta apra e chiuda una connessione: HTTP/1.1 riusa la stessa connessione TCP per più richieste (*keep-alive*) e HTTP/2 multiplexa più richieste in parallelo su un'unica connessione. Le librerie client (OkHttp, il client HTTP di Java) mantengono un **pool** di connessioni e chiudono quelle rimaste inattive dopo un certo tempo. Così si risparmiano handshake TCP e TLS mentre l'app è attiva, e la radio può tornare a riposo quando l'app non comunica. HTTPS sulla porta 443 inoltre attraversa proxy e firewall molto più facilmente di un protocollo TCP personalizzato.
+
+Per ricevere eventi dal server senza tenere aperta una propria connessione si usano le **notifiche push** del sistema (Firebase Cloud Messaging su Android, APNs su iOS), che condividono un'unica connessione gestita dal sistema operativo per tutte le app.
 
 ```java
 // SCONSIGLIATO per mobile - consuma troppa batteria
@@ -77,13 +79,14 @@ InputStream in = socket.getInputStream();
 OutputStream out = socket.getOutputStream();
 // Mantieni socket aperta... male per batteria!
 
-// CONSIGLIATO per mobile - HTTP request
-HttpURLConnection conn = (HttpURLConnection) 
-    new URL("https://api.server.com/data").openConnection();
-conn.setRequestMethod("GET");
-int responseCode = conn.getResponseCode();
-// Chiudi subito dopo - efficiente per batteria
-conn.disconnect();
+// CONSIGLIATO per mobile - richieste HTTP brevi (qui con OkHttp, libreria molto diffusa su Android)
+OkHttpClient client = new OkHttpClient();          // Crearlo una volta sola e riusarlo: contiene il pool di connessioni
+Request request = new Request.Builder()
+    .url("https://api.server.com/data")
+    .build();
+try (Response response = client.newCall(request).execute()) { // Da eseguire fuori dal thread UI
+    int responseCode = response.code();
+}   // La connessione torna nel pool e viene chiusa dopo un periodo di inattività
 ```
 
 ### 2.3 Architettura Tipica Client-Server Mobile
@@ -176,7 +179,10 @@ Per comunicare con il server, Android fornisce diverse opzioni. La classe `HttpU
 // WeatherService.java - Servizio per comunicare con il server
 import android.content.Context;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import org.json.JSONObject;
@@ -186,9 +192,12 @@ public class WeatherService {
         "https://api.openweathermap.org/data/2.5/weather";
     
     public static WeatherData getWeather(String city) throws Exception {
-        // Crea URL con parametri
-        String urlString = API_URL + "?q=" + city + "&appid=YOUR_KEY";
-        URL url = new URL(urlString);
+        // Crea URL con parametri: il nome della città va codificato (spazi, accenti),
+        // units=metric restituisce gradi Celsius (il default è Kelvin).
+        // new URL(String) è deprecato da Java 20: si parte da un URI.
+        String urlString = API_URL + "?q=" + URLEncoder.encode(city, "UTF-8")
+            + "&units=metric&appid=YOUR_KEY";
+        URL url = URI.create(urlString).toURL();
         
         // Apri connessione
         HttpURLConnection conn = 
@@ -199,7 +208,7 @@ public class WeatherService {
         
         // Leggi risposta
         BufferedReader reader = new BufferedReader(
-            new InputStreamReader(conn.getInputStream()));
+            new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
         
         StringBuilder response = new StringBuilder();
         String line;

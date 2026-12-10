@@ -10,6 +10,9 @@
  *   java Sender localhost 8698 "Caffè e UDP"
  *
  * Avvia prima il ricevitore. La send conferma l’invio locale, non la consegna al destinatario.
+ *
+ * Output atteso con i valori predefiniti:
+ *   INVIATO 10 byte
  */
 
 import java.net.*;

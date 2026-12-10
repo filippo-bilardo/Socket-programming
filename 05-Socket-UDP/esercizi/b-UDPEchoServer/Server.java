@@ -10,6 +10,10 @@
  *   java Server 9876
  *
  * bye riceve l’echo come ogni altro messaggio: il comando di uscita appartiene solo al client.
+ *
+ * Output atteso del server:
+ *   PRONTO 9876
+ * Il server non stampa i datagrammi ricevuti: rimanda al mittente gli stessi byte.
  */
 
 import java.net.*;

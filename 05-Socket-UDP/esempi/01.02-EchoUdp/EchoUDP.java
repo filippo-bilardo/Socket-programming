@@ -11,6 +11,16 @@
  *   java EchoUDP client localhost 9999 "Caffè"
  *
  * Avvia server e client in terminali diversi. Senza messaggio il client legge la console; quit è locale.
+ *
+ * Output atteso:
+ *   server:  PRONTO 9999
+ *   client:  ECHO Caffè
+ * Client interattivo (senza messaggio negli argomenti), input "uno" e "quit":
+ *   ECHO uno
+ * quit chiude solo il client e non viene inviato. Se il server non risponde
+ * entro 2 secondi l'esito della richiesta è ignoto: in modalità interattiva
+ * compare "TIMEOUT: esito non noto; ...", con il messaggio negli argomenti
+ * il programma termina invece con java.net.SocketTimeoutException: Receive timed out.
  */
 
 import java.io.*;

@@ -31,13 +31,14 @@ while True:
 
     # 4a. Ricezione dei dati dal client
     # recv(1024) riceve fino a 1024 byte di dati
-    # Se non ci sono dati, recv() restituisce una stringa vuota
+    # Se il client ha chiuso la connessione, recv() restituisce b'' (bytes vuoti)
     data = client_socket.recv(1024)
     print(f"Dati ricevuti dal client: {data.decode()}")
 
     # 4b. Invio di una risposta al client
-    # send() richiede dati in formato bytes, quindi usiamo una stringa byte
-    client_socket.send(b"Hello from server!")
+    # sendall() richiede dati in formato bytes e, a differenza di send(),
+    # ripete l'invio finché tutti i byte non sono stati consegnati al sistema
+    client_socket.sendall(b"Hello from server!")
 
     # 4c. Chiusura della connessione con il client
     # È importante chiudere il socket per liberare risorse

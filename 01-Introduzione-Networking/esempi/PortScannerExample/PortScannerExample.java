@@ -3,6 +3,13 @@
  * 
  * Questo file mostra come integrare il port scanner in altre applicazioni
  * e come personalizzare il comportamento per esigenze specifiche.
+ *
+ * Gli host usati negli esempi sono localhost, un PC del laboratorio
+ * (es. 192.168.1.100, da sostituire con quello indicato dal docente) e
+ * scanme.nmap.org: non scansionare host di terzi senza autorizzazione.
+ *
+ * Output atteso: solo testo descrittivo (comandi suggeriti e consigli),
+ * il programma non esegue scansioni.
  */
 
 public class PortScannerExample {
@@ -13,8 +20,8 @@ public class PortScannerExample {
         
         // Esempio 1: Scansione porte comuni web
         System.out.println("\n📝 Esempio 1: Porte comuni web");
-        System.out.println("Comando: java PortScannerMultithread google.com 80 443 10");
-        System.out.println("Scopo: Verificare se i servizi web sono attivi");
+        System.out.println("Comando: java PortScannerMultithread localhost 80 443 10");
+        System.out.println("Scopo: Verificare se un server web locale è attivo");
         
         // Esempio 2: Scansione database comuni  
         System.out.println("\n📝 Esempio 2: Porte database comuni");
@@ -24,8 +31,8 @@ public class PortScannerExample {
         
         // Esempio 3: Scansione servizi SSH/Telnet
         System.out.println("\n📝 Esempio 3: Servizi di amministrazione");
-        System.out.println("Comando: java PortScannerMultithread router.local 22 23 5");
-        System.out.println("Scopo: Verificare servizi SSH/Telnet su router");
+        System.out.println("Comando: java PortScannerMultithread scanme.nmap.org 22 23 5");
+        System.out.println("Scopo: Verificare servizi SSH/Telnet su un host di prova autorizzato");
         
         // Esempio 4: Scansione range applicazioni web
         System.out.println("\n📝 Esempio 4: Range applicazioni web");
@@ -33,14 +40,14 @@ public class PortScannerExample {
         System.out.println("Scopo: Trovare applicazioni di sviluppo in ascolto");
         
         // Esempio 5: Scansione veloce rete locale
-        System.out.println("\n📝 Esempio 5: Discovery servizi LAN");
-        System.out.println("Comando: java PortScannerMultithread 192.168.1.1 1 1000 100");
-        System.out.println("Scopo: Scoprire servizi su gateway/router");
+        System.out.println("\n📝 Esempio 5: Servizi di un PC del laboratorio");
+        System.out.println("Comando: java PortScannerMultithread 192.168.1.100 1 1000 100");
+        System.out.println("Scopo: Scoprire i servizi del PC indicato dal docente");
         
         // Esempio 6: Test sicurezza (porte privilegiate)
         System.out.println("\n📝 Esempio 6: Audit porte privilegiate");
-        System.out.println("Comando: java PortScannerMultithread server.company.com 1 1024 200");
-        System.out.println("Scopo: Audit porte privilegiate per sicurezza");
+        System.out.println("Comando: java PortScannerMultithread localhost 1 1024 200");
+        System.out.println("Scopo: Audit delle porte privilegiate del proprio PC");
         
         System.out.println("\n" + "=" .repeat(50));
         System.out.println("💡 SUGGERIMENTI:");
@@ -48,7 +55,7 @@ public class PortScannerExample {
         System.out.println("• Usa più thread per localhost (100-300)");
         System.out.println("• Range piccoli per test rapidi");
         System.out.println("• Range completi per audit di sicurezza");
-        System.out.println("• Rispetta le politiche di rete aziendale");
+        System.out.println("• Scansiona solo host propri o con autorizzazione esplicita");
     }
     
     /**

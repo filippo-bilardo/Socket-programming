@@ -14,6 +14,9 @@ Benvenuti nel corso pratico di Socket Programming in Java! Questo corso vi guide
 5.  **[05-Socket-UDP](./05-Socket-UDP/README.md)** - Datagrammi unicast, timeout, echo, DNS e misure di prestazioni.
 6.  **[06-Socket-Multicast-Broadcast](./06-Socket-Multicast-Broadcast/README.md)** - Comunicazione uno a molti, interfacce di rete e discovery.
 
+## 📐 Convenzioni
+Prima di iniziare leggi le [convenzioni del corso](CONVENZIONI.md): JDK, codifica UTF-8, struttura di guide ed esempi, porte usate e comandi per terminare client e server.
+
 ## Obiettivo Finale
 Al termine di questo corso, sarete in grado di progettare e implementare applicazioni di rete client-server in Java, comprendendone i principi, le potenzialità e le criticità.
 

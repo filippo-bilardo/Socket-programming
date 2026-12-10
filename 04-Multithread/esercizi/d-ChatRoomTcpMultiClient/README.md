@@ -126,20 +126,27 @@ Server → All: "SERVER_INFO:messaggio del sistema"
 ```
 
 #### 1.2 Strutture Dati Condivise
+
+Due classi condividono lo stato. I blocchi seguenti sono **schemi dei campi**: li completerai negli step 2 e 3.
+
+Campo del server (in `ChatServer.java`, step 2.1):
 ```java
-// Schema dei campi da integrare nelle rispettive classi, non un file compilabile.
-// Lista thread-safe degli utenti connessi
+// Registro thread-safe degli utenti connessi: username → gestore della sua connessione
 private static ConcurrentHashMap<String, ClientHandler> connectedUsers;
+```
 
-// Classe per gestire ogni client
-import java.io.*;
-import java.net.Socket;
-
+Campi del gestore di ogni client (in `ClientHandler.java`, step 2.2 B):
+```java
 class ClientHandler implements Runnable {
-    private Socket clientSocket;
-    private String username;
-    private PrintWriter out;
-    private BufferedReader in;
+    private Socket clientSocket;   // Connessione dedicata a questo client
+    private String username;       // Assegnato dopo il login
+    private PrintWriter out;       // Scritture verso il client (anche da altri thread: va sincronizzato)
+    private BufferedReader in;     // Letto solo dal thread di questo gestore
+
+    @Override
+    public void run() {
+        // TODO: implementato nello step 2.2 B
+    }
 }
 ```
 

@@ -1,4 +1,4 @@
-# Esempio 02: Client TCP Semplice in Python
+# Esempio 01: Client TCP Semplice in Python (da usare con 01-simple_tcp_server.py)
 # Questo programma implementa un client TCP che si connette a un server,
 # invia un messaggio e riceve una risposta. 
 # (c) Filippo Bilardo
@@ -18,10 +18,11 @@ client_socket.connect(server_address)
 print("Connessione al server stabilita con successo")
 
 # 3. Invio di un messaggio al server
-# send() richiede dati in formato bytes, quindi codifichiamo la stringa
+# sendall() richiede dati in formato bytes, quindi codifichiamo la stringa;
+# a differenza di send() garantisce che vengano inviati tutti i byte
 message = "Hello, Server!"
-client_socket.send(message.encode())
-#client_socket.send(b"Hello, Server!")
+client_socket.sendall(message.encode())
+#client_socket.sendall(b"Hello, Server!")
 print(f"Messaggio inviato al server: {message}")
 
 # 4. Ricezione della risposta dal server

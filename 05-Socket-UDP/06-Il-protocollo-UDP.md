@@ -1,14 +1,15 @@
-# Il protocollo UDP
+# 6. Il protocollo UDP
 
-## In breve
-
+## Introduzione
 UDP è un servizio di trasporto minimale: aggiunge a ogni messaggio le porte e alcuni controlli, lasciando al protocollo applicativo gran parte delle decisioni. IP si occupa di instradare i pacchetti verso una rete e un host; UDP permette al sistema operativo di consegnare il payload al socket associato alla porta corretta. Non esiste una fase di apertura della connessione e ogni datagramma è indipendente dagli altri.
 
 Un modello utile è quindi: **applicazione → UDP → IP → rete**. In ricezione il percorso è inverso. Ogni livello può rifiutare, perdere o non consegnare i dati; la conferma di `send` riguarda soltanto l'accettazione locale, non il completamento dell'intero percorso.
 
 UDP (User Datagram Protocol) è un protocollo di trasporto che invia datagrammi fra un indirizzo IP e una porta sorgente e un indirizzo IP e una porta destinazione. È definito nella [RFC 768](https://www.rfc-editor.org/rfc/rfc768.html). Questa guida descrive il protocollo; la [guida Java](07-Socket-UDP-Fondamenti.md) mostra come usarlo.
 
-## Cosa offre e cosa non offre
+## Teoria
+
+### Cosa offre e cosa non offre
 
 - **Messaggi distinti:** una ricezione restituisce un datagramma, non una porzione arbitraria dello stream come in TCP. Se il buffer è insufficiente, il datagramma può essere troncato e il resto non viene recuperato da una seconda receive.
 - **Assenza di handshake:** inviare non richiede stabilire una connessione TCP. Un invio riuscito conferma che lo stack locale ha accettato il datagramma, non che il destinatario lo abbia ricevuto.
@@ -17,7 +18,7 @@ UDP (User Datagram Protocol) è un protocollo di trasporto che invia datagrammi 
 
 La scelta di UDP non garantisce una latenza o una velocità superiori in ogni situazione: dipende da rete, implementazione e protocollo applicativo. Una ritrasmissione può essere inutile per la posizione ormai superata di un oggetto in un gioco, ma indispensabile per una richiesta che modifica una prenotazione.
 
-## Header e dimensioni
+### Header e dimensioni
 
 L'header UDP occupa 8 byte:
 
@@ -44,7 +45,7 @@ La lunghezza del buffer applicativo è un limite distinto dalla dimensione massi
 
 In IPv4 il checksum UDP può essere omesso, pur essendo normalmente utilizzato. In IPv6 è normalmente obbligatorio; le eccezioni per specifici tunnel sono fuori dal laboratorio. Il checksum non corregge i dati, non fornisce autenticazione e non garantisce la consegna.
 
-## UDP e TCP a confronto
+### UDP e TCP a confronto
 
 | Aspetto | UDP | TCP |
 | --- | --- | --- |
@@ -59,7 +60,7 @@ DNS può usare UDP e TCP; una risposta DNS troncata può richiedere il passaggio
 
 La scelta non è semplicemente «veloce contro lento». UDP evita alcune funzioni di TCP, ma l'applicazione deve valutare l'effetto di perdita, riordino, duplicazione e congestione. Se aggiunge ritrasmissioni senza limiti o invia a velocità eccessiva, può peggiorare la congestione e il carico della rete. Per un protocollo applicativo affidabile servono regole di timeout e ritrasmissione, gestione dei duplicati, controllo del ritmo e limiti alle dimensioni; in molti casi è preferibile usare un trasporto o una libreria che fornisca già queste funzioni.
 
-## Richieste, risposte e identificativi
+### Richieste, risposte e identificativi
 
 Un protocollo request/response deve definire:
 
@@ -79,7 +80,7 @@ Un socket UDP con `connect()` seleziona il peer a cui inviare e da cui ricevere.
 
 Il termine «socket connesso» descrive qui una configurazione locale: il sistema operativo filtra o associa le operazioni al peer selezionato e può riportare alcuni errori relativi a quel peer. Non implica uno stato condiviso o una notifica affidabile di chiusura remota. Più processi o socket che tentano di usare la stessa porta possono inoltre essere soggetti alle regole specifiche del sistema operativo e delle opzioni del socket.
 
-## Porte, firewall ed errori
+### Porte, firewall ed errori
 
 Una porta UDP può essere associata a un socket in ascolto locale, ma non c'è una negoziazione con il mittente prima dell'invio. Firewall e router possono filtrare datagrammi in base a indirizzi, porte o stato osservato; una regola che consente traffico in uscita non implica necessariamente che le risposte o il traffico in ingresso siano consentiti. Anche NAT può modificare indirizzi o porte e mantenere una mappatura solo per un certo periodo.
 
@@ -87,7 +88,7 @@ Alcuni errori possono essere comunicati tramite ICMP e, a seconda del sistema op
 
 Non inviare datagrammi a raffica senza limiti. Un server dovrebbe limitare la dimensione e il costo di elaborazione dei messaggi, validare i dati ricevuti e gestire richieste ripetute. Queste precauzioni proteggono sia il programma sia la rete da errori, sovraccarico e traffico indesiderato.
 
-## Osservare il traffico
+### Osservare il traffico
 
 Esegui prima un ricevitore, poi un mittente. In Wireshark filtra, per esempio, `udp.port == 9876`. Confronta indirizzi, porte, lunghezza e payload. Il filtro di visualizzazione `udp.port == ...` non è un comando del terminale.
 
@@ -99,12 +100,60 @@ Esegui prima un ricevitore, poi un mittente. In Wireshark filtra, per esempio, `
 
 Gli endpoint UDP non hanno stati LISTEN/ESTABLISHED equivalenti a TCP. `ss -lun` è utile per i socket UDP associati a porte; non prova che il programma stia ricevendo o elaborando correttamente. Le catture di pacchetti possono richiedere i permessi predisposti dal laboratorio.
 
-## Domande di verifica
+## 🔗 Esempi di Riferimento
 
-1. Una send riuscita prova la consegna? **No.**
-2. Due send UDP possono diventare un solo messaggio nella receive? **No:** i confini dei datagrammi restano distinti; un datagramma può però andare perso o essere troncato.
-3. Un payload vuoto indica EOF? **No.**
-4. A cosa serve l'identificativo di richiesta? **A correlare risposte, duplicati e ritrasmissioni.**
-5. Un timeout giustifica ripetere qualunque operazione? **No:** occorre considerare effetti e idempotenza.
+- [Esempio 01: Mittente e ricevitore UDP](esempi/01.01-unicast-java/UdpReceiver.java) - Un datagramma UTF-8 dalla porta effimera del mittente alla porta 9876. Con `java UdpReceiver 9876` e poi `java UdpSender localhost 9876 "Caffè"`:
+  ```text
+  PRONTO 9876
+  RICEVUTO Caffè
+  ```
+- [Esempio 02: Echo UDP](esempi/01.02-EchoUdp/EchoUDP.java) - Richiesta e risposta con timeout di 2 secondi; l'assenza di risposta è un esito non noto.
+- Per catturare il traffico con Wireshark o TShark vedi la guida [Nmap e TShark](../02-Ambiente-Sviluppo/05-Nmap-e-TShark.md).
 
-[Indice modulo](README.md) · [Dopo: socket Java](07-Socket-UDP-Fondamenti.md) · [Uno a molti nel modulo 06](../06-Socket-Multicast-Broadcast/README.md)
+## 💡 Best Practices, Tips & Tricks
+
+- Definisci nel protocollo applicativo **dimensione massima, codifica, timeout e identificativi** delle richieste.
+- Tieni i datagrammi **piccoli** (circa 1400 byte o meno) per evitare la frammentazione IP.
+- Usa un buffer di ricezione di un byte più grande del massimo, per riconoscere i messaggi troppo lunghi.
+- Rendi le operazioni **idempotenti** o deduplicale, prima di aggiungere ritrasmissioni.
+- Limita il ritmo di invio: UDP non ha controllo di congestione.
+
+⚠️ **Errori comuni da evitare**:
+- Considerare una `send` riuscita come prova di consegna.
+- Interpretare un datagramma vuoto come fine della comunicazione.
+- Fidarsi dell'indirizzo IP sorgente come prova d'identità.
+- Ritrasmettere senza limiti dopo un timeout.
+
+## 🧠 Verifica dell'Apprendimento
+
+### Domande a Scelta Multipla
+
+1. **Una `send` UDP termina senza errori. Cosa si può concludere?**  
+    a) Il destinatario ha ricevuto il datagramma  
+    b) Lo stack locale ha accettato il datagramma per l'invio  
+    c) Il destinatario ha elaborato la richiesta
+
+2. **Il mittente invia due datagrammi da 100 byte. Cosa può restituire una `receive` con buffer di 1024 byte?**  
+    a) Un solo datagramma da 100 byte  
+    b) Un messaggio unico da 200 byte  
+    c) 50 byte del primo e 50 del secondo
+
+3. **A cosa serve un identificativo di richiesta in un protocollo UDP request/response?**  
+    a) A cifrare il messaggio  
+    b) A correlare risposte, duplicati e ritrasmissioni alla richiesta corretta  
+    c) A sostituire il checksum
+
+### Risposte alle Domande
+1. **Risposta corretta: b)** UDP non ha conferme: la consegna va verificata con una risposta applicativa.
+2. **Risposta corretta: a)** I confini dei datagrammi sono preservati; un datagramma può però andare perso o essere troncato, mai unito a un altro.
+3. **Risposta corretta: b)** Dopo un timeout può arrivare una risposta tardiva: senza identificativo verrebbe scambiata per la risposta alla richiesta successiva.
+
+### Proposte di Esercizi
+- *Esercizio 1 (Facile):* Cattura con Wireshark un datagramma dell'Esempio 01 e verifica i quattro campi dell'header UDP, controllando che Lunghezza = 8 + byte del payload.
+- *Esercizio 2 (Intermedio):* Invia messaggi di 0, 1024 e 1025 byte all'echo UDP e spiega il comportamento osservato.
+- *Esercizio 3 (Avanzato):* Progetta (su carta) un protocollo request/response per prenotare un posto: formato, identificativi, timeout, ritrasmissioni e gestione dei duplicati.
+
+## Navigazione del Corso
+- [📑 Torna all'Indice del Corso](../README.md)
+- [⬅️ Guida Precedente](../04-Multithread/04-Multithreading-Avanzato.md)
+- [➡️ Guida Successiva](07-Socket-UDP-Fondamenti.md)

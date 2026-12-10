@@ -9,6 +9,37 @@
  * 2. Testa la connettività di rete di base
  * 3. Controlla le interfacce di rete disponibili
  * 
+ * Esecuzione: javac TestAmbiente.java && java TestAmbiente
+ *
+ * Output atteso (estratto; i valori dipendono dal PC e dalla rete):
+ *   ☕ Informazioni Ambiente Java
+ *   ========================================
+ *   Java Version: 21.0.5
+ *   Java Vendor: Eclipse Adoptium
+ *   ...
+ *   🌐 Test Connettività di Rete
+ *   ========================================
+ *   ✅ google.com:80 - Raggiungibile
+ *   ✅ github.com:443 - Raggiungibile
+ *   ✅ stackoverflow.com:80 - Raggiungibile
+ *
+ *   🔌 Interfacce di Rete
+ *   ========================================
+ *   📡 lo (lo)
+ *      Up: true
+ *      Loopback: true
+ *      Virtual: false
+ *      IPv6: 0:0:0:0:0:0:0:1%lo
+ *      IPv4: 127.0.0.1
+ *      MTU: 65536
+ *   ...
+ *   🔍 Test Risoluzione DNS
+ *   ========================================
+ *   🌐 localhost:
+ *      IPv4: 127.0.0.1
+ *   ...
+ * Se la rete o il DNS non funzionano compaiono righe "❌ ... Non raggiungibile".
+ *
  * @author Socket Programming Course
  * @version 1.0
  */
@@ -70,7 +101,7 @@ public class TestAmbiente {
             try (Socket socket = new Socket()) {
                 socket.connect(new InetSocketAddress(host, port), 3000);
                 System.out.println("✅ " + hostPort + " - Raggiungibile");
-                socket.close();
+                // Il socket viene chiuso dal try-with-resources.
             } catch (Exception e) {
                 System.out.println("❌ " + hostPort + " - Non raggiungibile: " + e.getMessage());
             }

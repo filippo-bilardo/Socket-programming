@@ -24,10 +24,10 @@ echo "Comando: java PortScannerMultithread localhost 20 90 20"
 java PortScannerMultithread localhost 20 90 20
 echo ""
 
-# Test 2: Scansione su Google (solo porte comuni)
-echo "🧪 TEST 2: Scansione porte web Google"
-echo "Comando: java PortScannerMultithread google.com 80 443 10"
-java PortScannerMultithread google.com 80 443 10
+# Test 2: host pubblico messo a disposizione dal progetto Nmap per prove limitate
+echo "🧪 TEST 2: Scansione porte comuni su scanme.nmap.org"
+echo "Comando: java PortScannerMultithread scanme.nmap.org 20 100 20"
+java PortScannerMultithread scanme.nmap.org 20 100 20
 echo ""
 
 # Test 3: Scansione range limitato con molti thread
@@ -55,9 +55,9 @@ echo ""
 echo "✅ Test completati!"
 echo ""
 echo "💡 Altri esempi di utilizzo:"
-echo "   java PortScannerMultithread 192.168.1.1"
-echo "   java PortScannerMultithread scanme.nmap.org 1 200 50" 
-echo "   java PortScannerMultithread www.github.com 1 1000"
+echo "   java PortScannerMultithread localhost"
+echo "   java PortScannerMultithread scanme.nmap.org 1 200 50"
+echo "   ⚠️  Scansiona solo host propri o autorizzati dal docente."
 echo ""
 echo "📖 Per esempi dettagliati:"
 echo "   javac PortScannerExample.java && java PortScannerExample"

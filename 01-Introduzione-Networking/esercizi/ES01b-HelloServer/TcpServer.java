@@ -20,22 +20,22 @@ import java.net.Socket;
 public class TcpServer {
 	public static void main(String[] args) throws Exception {
 		
-		int severPort=2223;
+		int serverPort=2223;
 		String clientMsg = "";
 		
 		try {			 
 			// Creazione del socket sul server e ascolto sulla porta
-			ServerSocket serverSocket = new ServerSocket(severPort);
-			System.out.println("Server: in ascolto sulla porta " + severPort);
+			ServerSocket serverSocket = new ServerSocket(serverPort);
+			System.out.println("Server: in ascolto sulla porta " + serverPort);
 
 			// Attesa della connessione con il client
 			System.out.println("Attesa ricezione dati dal client ....................... \n");
 			Socket clientSocket = serverSocket.accept();
 			
 			// Create output stream to write data
-            PrintWriter outStream = new PrintWriter(clientSocket.getOutputStream(), true);   
+            PrintWriter outStream = new PrintWriter(new java.io.OutputStreamWriter(clientSocket.getOutputStream(), java.nio.charset.StandardCharsets.UTF_8), true);   
 			// Create input stream to read data from socket
-			BufferedReader inStream = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
+			BufferedReader inStream = new BufferedReader(new InputStreamReader(clientSocket.getInputStream(), java.nio.charset.StandardCharsets.UTF_8));
 
             // Ciclo di ricezione dal client e echo
 			//Lettura dati dal client un righa alla volta    

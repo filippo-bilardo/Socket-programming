@@ -17,21 +17,21 @@ import java.net.Socket;
 public class TcpClient {
 	public static void main(String[] args) throws Exception {
 		
-		String severAddress="127.0.0.1";  // localhost
-		int severPort=8765;
+		String serverAddress="127.0.0.1";  // localhost
+		int serverPort=8765;
 		String clientMsg = "";
 		String serverMsg;
 		
 		try {
 			// Create connection to server socket
-			System.out.print("Client: Connessione al server=" + severAddress + ":" + severPort + " ... ");
+			System.out.print("Client: Connessione al server=" + serverAddress + ":" + serverPort + " ... ");
 			// Create a socket to connect to the server
-			Socket socket = new Socket(severAddress, severPort); 
+			Socket socket = new Socket(serverAddress, serverPort); 
 			System.out.println("Connected");
 
 			// Create input and output streams to read/write data
 			// Input stream tramite la classe java Scanner per i dati inseriti dall'utente 
-			BufferedReader inUserStream = new BufferedReader(new InputStreamReader(System.in));
+			BufferedReader inUserStream = new BufferedReader(new InputStreamReader(System.in, java.nio.charset.StandardCharsets.UTF_8));
 			//Scanner scanner = new Scanner(System.in);
 			// Input stream per i dati provenienti dal socket 
 			DataInputStream inSocketStream = new DataInputStream(socket.getInputStream());

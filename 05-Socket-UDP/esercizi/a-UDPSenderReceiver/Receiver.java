@@ -10,6 +10,10 @@
  *   java Receiver 8698
  *
  * Il ricevitore è monouso: riavvialo per il messaggio successivo. Un payload vuoto è valido.
+ *
+ * Output atteso (con "java Sender" avviato dopo il ricevitore):
+ *   PRONTO 8698
+ *   RICEVUTO Ciao, UDP!
  */
 
 import java.net.*;

@@ -18,7 +18,7 @@ ISTRUZIONI:
 
 PREREQUISITI:
 - Conoscenza base Python
-- Aver letto 01-Introduzione-ai-Socket.md
+- Aver letto 02-Introduzione-ai-Socket.md (modulo 01)
 - Server TCP funzionante sulla porta 12345
 """
 
@@ -175,7 +175,7 @@ def esercizio_2_echo_client():
         # sock.connect(...)
         
         # TODO 2.3: Invia messaggio (ricorda encoding UTF-8)
-        # sock.send(...)
+        # sock.sendall(...)
         
         # TODO 2.4: Ricevi risposta  
         # response = sock.recv(...)
@@ -203,7 +203,7 @@ def esercizio_2_echo_client():
             
             # 2.3: Invia messaggio
             data = message.encode('utf-8')
-            sock.send(data)
+            sock.sendall(data)
             print(f"📤 Inviato: '{message}' ({len(data)} bytes)")
             
             # 2.4: Ricevi risposta
@@ -301,7 +301,7 @@ def esercizio_3_robust_client():
                 print(f"✅ Connesso al tentativo {attempt}")
                 
                 # Comunicazione
-                sock.send(message.encode('utf-8'))
+                sock.sendall(message.encode('utf-8'))
                 response = sock.recv(1024).decode('utf-8')
                 
                 sock.close()
@@ -417,7 +417,7 @@ def esercizio_4_multithread_server():
                     
                     # Echo response
                     response = f"Echo [{conn_id}]: {message}"
-                    client_sock.send(response.encode('utf-8'))
+                    client_sock.sendall(response.encode('utf-8'))
                     print(f"📤 [Thread-{conn_id}] Inviato echo")
                     
             except socket.timeout:
@@ -557,7 +557,7 @@ def esercizio_5_chat_protocol():
                     
                     try:
                         broadcast_msg = f"[{sender_nick}]: {message}"
-                        user_sock.send(broadcast_msg.encode('utf-8'))
+                        user_sock.sendall(broadcast_msg.encode('utf-8'))
                     except:
                         # Utente disconnesso, rimuovi dopo
                         disconnected.append(user_sock)
@@ -576,28 +576,28 @@ def esercizio_5_chat_protocol():
             if cmd == 'JOIN':
                 nickname = args.strip()
                 if not nickname:
-                    client_sock.send(b"ERROR: Nickname richiesto")
+                    client_sock.sendall(b"ERROR: Nickname richiesto")
                     return False
                 
                 with self.users_lock:
                     self.users[client_sock] = nickname
                 
-                client_sock.send(f"OK: Benvenuto {nickname}!".encode('utf-8'))
+                client_sock.sendall(f"OK: Benvenuto {nickname}!".encode('utf-8'))
                 self.broadcast_message("SERVER", f"{nickname} si è unito alla chat")
                 return True
                 
             elif cmd == 'MSG':
                 if client_sock not in self.users:
-                    client_sock.send(b"ERROR: Devi prima fare JOIN")
+                    client_sock.sendall(b"ERROR: Devi prima fare JOIN")
                     return False
                 
                 if not args.strip():
-                    client_sock.send(b"ERROR: Messaggio vuoto")
+                    client_sock.sendall(b"ERROR: Messaggio vuoto")
                     return False
                 
                 nickname = self.users[client_sock]
                 self.broadcast_message(nickname, args)
-                client_sock.send(b"OK: Messaggio inviato")
+                client_sock.sendall(b"OK: Messaggio inviato")
                 return True
                 
             elif cmd == 'LIST':
@@ -605,7 +605,7 @@ def esercizio_5_chat_protocol():
                     user_list = list(self.users.values())
                 
                 response = f"USERS: {', '.join(user_list) if user_list else 'Nessuno online'}"
-                client_sock.send(response.encode('utf-8'))
+                client_sock.sendall(response.encode('utf-8'))
                 return True
                 
             elif cmd == 'QUIT':
@@ -616,11 +616,11 @@ def esercizio_5_chat_protocol():
                     
                     self.broadcast_message("SERVER", f"{nickname} ha abbandonato la chat")
                 
-                client_sock.send(b"BYE: Arrivederci!")
+                client_sock.sendall(b"BYE: Arrivederci!")
                 return False  # Disconnetti client
                 
             else:
-                client_sock.send(b"ERROR: Comando sconosciuto")
+                client_sock.sendall(b"ERROR: Comando sconosciuto")
                 return False
     
     # Test parser

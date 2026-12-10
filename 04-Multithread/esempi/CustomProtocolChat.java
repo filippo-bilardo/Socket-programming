@@ -1,6 +1,32 @@
 /** Chat multiclient con messaggi binari: int tipo, UTF mittente, UTF contenuto,
  * long timestamp UTC (secondi). Ogni campo scritto deve essere letto nello stesso ordine.
  * JDK 11+. Vedere README.md per comandi e limiti didattici.
+ *
+ * Struttura:
+ * - MessageType / Message: definizione e (de)serializzazione del protocollo.
+ * - ChatServer: listener + pool di al massimo 50 gestori, uno per client (ClientHandler).
+ * - ChatClient: thread daemon che riceve dal socket, thread main che legge la console.
+ *
+ * Avvio (tre terminali, nella cartella esempi):
+ *   java CustomProtocolChat server 8080
+ *   java CustomProtocolChat client localhost 8080 Alice
+ *   java CustomProtocolChat client localhost 8080 Bob
+ *
+ * Output atteso del server:
+ *   Chat server in ascolto sulla porta 8080
+ *
+ * Output atteso di Alice (Alice scrive "Ciao a tutti", Bob risponde "Ciao Alice"
+ * ed esce con quit; gli orari sono in UTC):
+ *   Scrivi un messaggio; quit per uscire.
+ *   [10:15:00 UTC] Server: Alice si è unito alla chat
+ *   [10:15:00 UTC] Server: Alice
+ *   [10:15:03 UTC] Server: Bob si è unito alla chat
+ *   [10:15:05 UTC] Alice: Ciao a tutti
+ *   [10:15:08 UTC] Bob: Ciao Alice
+ *   [10:15:09 UTC] Server: Bob ha lasciato la chat
+ * La riga "Server: Alice" è il messaggio USER_LIST (utenti separati da virgola);
+ * Bob riceve per esempio "Server: Bob,Alice" (l'ordine dipende dalla mappa).
+ * Anche il mittente riceve il proprio messaggio, perché il broadcast include tutti.
  */
 import java.io.*;
 import java.net.*;
@@ -10,16 +36,19 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public class CustomProtocolChat {
+    /** Tipo di messaggio: sul filo viaggia il codice intero, non il nome dell'enum. */
     public enum MessageType {
         CONNECT(1), DISCONNECT(2), CHAT_MESSAGE(3), USER_LIST(4), SYSTEM_MESSAGE(5), HEARTBEAT(6);
         private final int code;
         MessageType(int code) { this.code = code; }
         public int getCode() { return code; }
+        // Conversione inversa codice -> tipo; un codice sconosciuto è un errore di protocollo.
         public static MessageType fromCode(int code) {
             for (MessageType type : values()) if (type.code == code) return type;
             throw new IllegalArgumentException("Codice messaggio non valido: " + code);
         }
     }
+    /** Messaggio immutabile: può essere condiviso tra thread senza sincronizzazione. */
     public static class Message {
         private final MessageType type;
         private final String sender, content;
@@ -41,6 +70,8 @@ public class CustomProtocolChat {
             out.writeUTF(content == null ? "" : content);
             out.writeLong(timestamp.toEpochSecond(ZoneOffset.UTC));
         }
+        // Legge un messaggio completo; readInt/readUTF/readLong bloccano finché i byte
+        // necessari non sono arrivati e lanciano EOFException se il peer chiude a metà.
         public static Message readFrom(DataInputStream in) throws IOException {
             MessageType type;
             try { type = MessageType.fromCode(in.readInt()); }
@@ -58,13 +89,16 @@ public class CustomProtocolChat {
     }
     public static class ChatServer {
         private final int port;
+        // Utenti registrati (nome -> gestore): mappa concorrente letta e scritta da più thread.
         private final ConcurrentMap<String, ClientHandler> clients = new ConcurrentHashMap<>();
+        // Tutti i socket aperti, anche quelli non ancora registrati: servono allo shutdown.
         private final Set<Socket> sockets = ConcurrentHashMap.newKeySet();
         // Nessuna coda di socket: oltre 50 gestori la connessione viene chiusa.
         private final ExecutorService pool = new ThreadPoolExecutor(0, 50, 60,
                 TimeUnit.SECONDS, new SynchronousQueue<Runnable>());
+        // Lock che rende atomici "controllo running + registrazione socket" e lo shutdown.
         private final Object lifecycle = new Object();
-        private volatile boolean running = true;
+        private volatile boolean running = true; // volatile: letto dai gestori senza lock.
         private ServerSocket listener;
         public ChatServer(int port) { this.port = port; }
         public void start() throws IOException {
@@ -72,6 +106,7 @@ public class CustomProtocolChat {
                 if (!running) return;
                 listener = new ServerSocket(port);
             }
+            // Ctrl+C esegue lo shutdown: chiude listener, socket e pool.
             Runtime.getRuntime().addShutdownHook(new Thread(this::shutdown));
             System.out.println("Chat server in ascolto sulla porta " + port);
             try {
@@ -85,9 +120,12 @@ public class CustomProtocolChat {
                     }
                 }
             } catch (SocketException e) {
+                // accept() lancia SocketException quando shutdown() chiude il listener: è normale.
                 if (running) throw e;
             } finally { shutdown(); }
         }
+        // Invio sincrono a tutti i registrati (mittente compreso). L'iterazione su una
+        // ConcurrentHashMap non lancia ConcurrentModificationException se un client entra o esce.
         public void broadcastMessage(Message message) {
             for (ClientHandler client : clients.values()) {
                 try { client.sendMessage(message); }
@@ -155,6 +193,7 @@ public class CustomProtocolChat {
             }
         }
     }
+    /** Client: il thread main invia, un thread daemon riceve e stampa. */
     public static class ChatClient {
         private final String host, username;
         private final int port;
@@ -169,6 +208,7 @@ public class CustomProtocolChat {
             try {
                 socket.connect(new InetSocketAddress(host, port), 5000);
                 out = new DataOutputStream(socket.getOutputStream());
+                // Primo messaggio obbligatorio: CONNECT con il nome nel contenuto.
                 send(new Message(MessageType.CONNECT, username, username));
                 connected = true;
                 Thread receiver = new Thread(() -> {
@@ -208,6 +248,7 @@ public class CustomProtocolChat {
             } finally { disconnect(); }
         }
     }
+    // Uso: "server <porta>" oppure "client <host> <porta> <nome>".
     public static void main(String[] args) {
         try {
             if (args.length == 2 && args[0].equalsIgnoreCase("server"))

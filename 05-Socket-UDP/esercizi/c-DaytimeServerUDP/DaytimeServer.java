@@ -10,6 +10,9 @@
  *   java DaytimeServer 1313
  *
  * Anche un datagramma di richiesta vuoto è valido. Il servizio mostra l’ora e non sincronizza gli orologi.
+ *
+ * Output atteso del server:
+ *   PRONTO 1313
  */
 
 import java.net.*;

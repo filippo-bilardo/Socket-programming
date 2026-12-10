@@ -12,21 +12,25 @@ Un **Socket** è un **endpoint di comunicazione** che permette a due processi di
 **Analogia**: Pensa al socket come a una "presa elettrica" per la rete - fornisce un punto di connessione standardizzato tra due applicazioni.
 
 ### Identificazione di un servizio tramite Socket
-Ecco sintetizzato il concetto di **identificazione** di un host e di un servizio mostrato nell’immagine:
+Per raggiungere un servizio servono due informazioni: **quale host** e **quale servizio su quell'host**.
 
-```markdown
-| Identificazione Host                     | Identificazione Servizio                     |
-|------------------------------------------|----------------------------------------------|
-| **nome**                                 | **processo**                                 |
-| ↓                                        | ↓                                            |
-| **indirizzo IP**                         | **protocollo**      **porta**                |
-| ↓                                        | ↓                                            |
-| **host**                                 | **servizio**                                 |
-| (globally unique)                        | (specifico dell’host)                        |
-```
+| Identificazione dell'host | Identificazione del servizio |
+|---|---|
+| nome (es. `www.example.com`) | processo che offre il servizio |
+| ↓ risolto dal DNS | ↓ |
+| **indirizzo IP** | **protocollo** (TCP/UDP) + **numero di porta** |
+| unico nella rete (globalmente su Internet) | unico all'interno dell'host |
 
-Un numero di porta non può essere associato a più processi (server o client) ma un server può offrire più 
-servizi, ciascuno su un’apposita porta.
+La coppia *indirizzo IP + porta* (con il protocollo di trasporto) individua quindi un
+**endpoint**; una connessione TCP è individuata dalla quaterna
+*IP locale, porta locale, IP remoto, porta remota*.
+
+Di norma una porta in ascolto appartiene a un solo processo per protocollo: TCP e UDP
+hanno spazi di porte separati (la 53/TCP e la 53/UDP sono distinte), e un server può
+offrire più servizi, ciascuno su un'apposita porta. Esistono eccezioni controllate,
+come l'opzione `SO_REUSEPORT` o un socket ereditato da un processo figlio, ma per gli
+esercizi del corso un secondo `bind` sulla stessa porta fallisce con
+`BindException: Address already in use`.
 
 La socket permette di identificare in modo preciso un servizio su un host in una rete, consentendo alle applicazioni di comunicare tra loro in modo affidabile e ordinato.
 
@@ -73,8 +77,8 @@ I socket furono introdotti per la prima volta nel 1983 con **Berkeley Software D
 - **1983**: BSD Sockets (Berkeley)
 - **1991**: Windows Sockets (Winsock)
 - **1995**: Java Socket API
-- **2008**: HTML5 WebSockets
-- **Oggi**: Supportati in tutti i linguaggi moderni (Socket.io, WebRTC, QUIC, ecc.) 
+- **2011**: WebSocket standardizzato (RFC 6455; le prime bozze risalgono al 2008)
+- **Oggi**: supportati in tutti i linguaggi moderni; protocolli e librerie più recenti (WebRTC, QUIC, librerie come Socket.IO) si appoggiano comunque ai socket del sistema operativo
 
 ### Tipologie di Socket
 
@@ -176,7 +180,7 @@ Java fornisce un'API ad alto livello che semplifica l'uso dei socket:
 - **Gestisci gli indirizzi**: Usa InetAddress per la risoluzione DNS
 
 ⚠️ **Errori Comuni da Evitare**:
-- Non chiudere i socket (memory leak)
+- Non chiudere i socket (esaurimento dei descrittori di file e delle porte, non solo memoria)
 - Ignorare le eccezioni di rete
 - Usare thread bloccanti senza timeout
 - Non gestire la riconnessione automatica

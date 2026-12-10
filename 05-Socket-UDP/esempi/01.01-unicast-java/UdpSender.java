@@ -10,6 +10,11 @@
  *   java UdpSender localhost 9876 "Caffè e UDP"
  *
  * Avvia prima il ricevitore. La send conferma l’invio locale, non la consegna al destinatario.
+ *
+ * Output atteso:
+ *   INVIATO 6 byte
+ * "Caffè" occupa 6 byte in UTF-8 (la è usa 2 byte). L'invio riesce anche se
+ * nessuno è in ascolto: UDP non conferma la consegna.
  */
 
 import java.net.*;

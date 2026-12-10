@@ -624,13 +624,13 @@ chiusura dello stream termina anche la connessione, che non è riutilizzabile
 per un altro file. Per un protocollo riutilizzabile occorre dichiarare la
 lunghezza del file o un altro framing.
 
+`FileServer.java`:
+
 ```java
 import java.io.*;
 import java.net.*;
-import java.util.*;
-import java.util.concurrent.*;
 
-// Server per ricevere file
+// Helper lato server: salva su file tutto ciò che arriva fino all'EOF
 public class FileServer {
     public static void receiveFile(Socket socket, String fileName) {
         try (FileOutputStream fos = new FileOutputStream(fileName);
@@ -650,7 +650,15 @@ public class FileServer {
     }
 }
 
-// Salvare la classe seguente in FileClient.java, con import java.io.* e java.net.*.
+```
+
+`FileClient.java`:
+
+```java
+import java.io.*;
+import java.net.*;
+
+// Helper lato client: invia il file e chiude lo stream, segnalando l'EOF al server
 public class FileClient {
     public static void sendFile(Socket socket, String fileName) {
         try (FileInputStream fis = new FileInputStream(fileName);

@@ -10,6 +10,11 @@
  *   java UdpReceiver 9876
  *
  * Il ricevitore è monouso: riavvialo per il messaggio successivo. Un payload vuoto è valido.
+ *
+ * Output atteso (con "java UdpSender localhost 9876 \"Caffè\"" in un altro terminale):
+ *   PRONTO 9876
+ *   RICEVUTO Caffè
+ * Il ricevitore termina dopo il primo datagramma.
  */
 
 import java.net.*;

@@ -1,5 +1,6 @@
-# Multithreading in Java
+# 1. Multithreading in Java
 
+## Introduzione
 Una guida progressiva per comprendere come eseguire più attività concorrenti, condividere dati in sicurezza e coordinare i thread.
 
 **Prerequisiti:** classi e oggetti, ereditarietà, interfacce, eccezioni e uso essenziale del terminale. Le espressioni lambda vengono introdotte negli esempi.
@@ -8,7 +9,7 @@ Una guida progressiva per comprendere come eseguire più attività concorrenti, 
 
 **Obiettivi:** al termine della guida saprai avviare e attendere thread, riconoscere una race condition, proteggere uno stato condiviso, gestire l'interruzione e affidare attività a un executor.
 
-## Indice
+### Indice della teoria
 
 1. [Processi, thread e concorrenza](#1-processi-thread-e-concorrenza)
 2. [Il primo programma multithread](#2-il-primo-programma-multithread)
@@ -24,11 +25,12 @@ Una guida progressiva per comprendere come eseguire più attività concorrenti, 
 12. [ExecutorService, Callable e Future](#12-executorservice-callable-e-future)
 13. [Thread virtuali: Java 21 e successivi](#13-thread-virtuali-java-21-e-successivi)
 14. [Applicazione ai server di rete](#14-applicazione-ai-server-di-rete)
-15. [Errori comuni e metodo di verifica](#15-errori-comuni-e-metodo-di-verifica)
-16. [Esercizi e domande di ripasso](#16-esercizi-e-domande-di-ripasso)
-17. [Riferimenti ufficiali](#17-riferimenti-ufficiali)
 
-## 1. Processi, thread e concorrenza
+Seguono [esempi e riferimenti](#-esempi-di-riferimento), [errori comuni e metodo di verifica](#-best-practices-tips--tricks) e la [verifica dell'apprendimento](#-verifica-dellapprendimento).
+
+## Teoria
+
+### 1. Processi, thread e concorrenza
 
 Un **processo** è un programma in esecuzione con le risorse assegnate dal sistema operativo. Un **thread** è un flusso di esecuzione all'interno di un processo.
 
@@ -42,7 +44,7 @@ Una variabile locale può contenere il riferimento a un oggetto condiviso: il fa
 | Comunicazione | Per esempio socket, pipe e memoria condivisa esplicita | Per esempio oggetti e code condivise |
 | Isolamento | Maggiore isolamento tra applicazioni | Una modifica errata può danneggiare lo stato comune |
 
-### Concorrenza e parallelismo
+#### Concorrenza e parallelismo
 
 La **concorrenza** permette a più attività di avanzare nello stesso intervallo di tempo. Anche un singolo core può alternarne l'esecuzione.
 
@@ -59,7 +61,7 @@ I thread sono utili per gestire richieste indipendenti, svolgere calcoli divisib
 
 Riferimento: [Oracle, Processes and Threads](https://docs.oracle.com/javase/tutorial/essential/concurrency/procthread.html).
 
-## 2. Il primo programma multithread
+### 2. Il primo programma multithread
 
 Il metodo `main` viene eseguito da un thread. Possiamo ottenere il thread corrente con `Thread.currentThread()` e avviarne un altro mediante `start()`.
 
@@ -111,7 +113,7 @@ Attività completate
 
 Le righe dei due cicli possono alternarsi diversamente. Ciascun ciclo mantiene il proprio ordine, ma il programma non stabilisce un ordine tra le stampe dei due thread. La riga finale arriva dopo la conclusione di entrambi i cicli, perché `main` esegue `join()` sul lavoratore.
 
-### La differenza tra start() e run()
+#### La differenza tra start() e run()
 
 | Chiamata | Effetto su un normale Thread creato con un Runnable |
 | --- | --- |
@@ -122,9 +124,9 @@ Un oggetto `Thread` può essere avviato **una sola volta**. Per ripetere un'atti
 
 Riferimento: [API Thread: start e run](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html#start()).
 
-## 3. Definire il lavoro: Thread, Runnable e lambda
+### 3. Definire il lavoro: Thread, Runnable e lambda
 
-### 3.1 Estendere Thread
+#### 3.1 Estendere Thread
 
 Una sottoclasse può ridefinire `run()` per descrivere l'attività.
 
@@ -152,7 +154,7 @@ public class SalutoThread extends Thread {
 
 Questo approccio lega l'attività alla classe che rappresenta il thread e occupa l'unica possibilità di estensione di classe prevista da Java.
 
-### 3.2 Implementare Runnable
+#### 3.2 Implementare Runnable
 
 `Runnable` rappresenta un compito senza risultato di ritorno. Il suo metodo è `void run()`.
 
@@ -185,7 +187,7 @@ public class DemoRunnable {
 
 Separare compito e thread consente di passare lo stesso tipo di attività anche a un executor. Se più thread utilizzano la stessa istanza di `Runnable`, gli eventuali campi modificabili di quell'istanza diventano stato condiviso da proteggere.
 
-### 3.3 Usare una lambda
+#### 3.3 Usare una lambda
 
 Poiché `Runnable` è un'interfaccia funzionale, una lambda può esprimere il suo metodo `run()`:
 
@@ -202,7 +204,7 @@ Le variabili locali catturate da una lambda devono essere `final` o **effettivam
 
 Riferimento per i primi due approcci: [Oracle, Defining and Starting a Thread](https://docs.oracle.com/javase/tutorial/essential/concurrency/runthread.html).
 
-## 4. Ciclo di vita e scheduling
+### 4. Ciclo di vita e scheduling
 
 Lo **scheduler** decide quali thread pronti possono avanzare. Il programma non deve dipendere da una particolare alternanza, dalla velocità della macchina o dalla priorità assegnata ai thread.
 
@@ -231,13 +233,13 @@ Lo schema riassume i passaggi principali: per esempio, un thread risvegliato da 
 
 Riferimento: [API Thread.State](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.State.html).
 
-### Thread daemon
+#### Thread daemon
 
 La JVM può avviare la chiusura quando non rimangono thread non daemon in esecuzione. I thread daemon non mantengono da soli attiva l'applicazione: non bisogna affidare loro un salvataggio essenziale contando sul completamento automatico. Per un thread di piattaforma lo stato daemon va configurato prima di `start()`.
 
-## 5. Attendere con sleep e join
+### 5. Attendere con sleep e join
 
-### sleep: sospendere il thread corrente
+#### sleep: sospendere il thread corrente
 
 `Thread.sleep(500)` sospende il thread che esegue la chiamata per circa 500 millisecondi, salvo interruzione. La ripresa effettiva dipende anche dallo scheduler.
 
@@ -247,7 +249,7 @@ Una pausa serve, per esempio, a simulare un'attività lenta in un esercizio. Non
 
 Riferimento: [Oracle, Pausing Execution with Sleep](https://docs.oracle.com/javase/tutorial/essential/concurrency/sleep.html).
 
-### join: attendere la conclusione di un thread
+#### join: attendere la conclusione di un thread
 
 `t.join()` fa attendere il chiamante finché `t` termina. Non avvia `t`: l'avvio deve essere già stato richiesto con `start()`.
 
@@ -259,7 +261,7 @@ Sia `sleep()` sia `join()` possono lanciare `InterruptedException`.
 
 Riferimento: [Oracle, Joins](https://docs.oracle.com/javase/tutorial/essential/concurrency/join.html).
 
-## 6. Arresto cooperativo e interruzioni
+### 6. Arresto cooperativo e interruzioni
 
 L'arresto deve permettere al lavoratore di chiudere risorse e lasciare coerenti i dati. `interrupt()` invia una richiesta che il codice del thread deve gestire: non forza la terminazione in un punto arbitrario.
 
@@ -316,7 +318,7 @@ Non usare `Thread.stop()`, `suspend()` o `resume()`: sono API obsolete e non cos
 
 Riferimento: [Oracle, Interrupts](https://docs.oracle.com/javase/tutorial/essential/concurrency/interrupt.html).
 
-## 7. Dati condivisi e race condition
+### 7. Dati condivisi e race condition
 
 Una **race condition** si verifica quando il risultato dipende dall'ordine temporale di operazioni concorrenti non coordinate correttamente.
 
@@ -372,7 +374,7 @@ Il risultato può essere inferiore a `200000`, ma può anche coincidere con quel
 
 Riferimenti: [Oracle, Thread Interference](https://docs.oracle.com/javase/tutorial/essential/concurrency/interfere.html) e [Memory Consistency Errors](https://docs.oracle.com/javase/tutorial/essential/concurrency/memconsist.html).
 
-## 8. Sincronizzazione con synchronized
+### 8. Sincronizzazione con synchronized
 
 Una **sezione critica** è una parte di codice che accede a uno stato condiviso e deve essere protetta da accessi concorrenti incompatibili.
 
@@ -420,7 +422,7 @@ Il risultato è `200000`: ogni incremento avviene mentre il thread possiede il m
 
 Riferimento: [Oracle, Synchronized Methods](https://docs.oracle.com/javase/tutorial/essential/concurrency/syncmeth.html).
 
-### Quale oggetto viene bloccato?
+#### Quale oggetto viene bloccato?
 
 | Forma | Monitor acquisito |
 | --- | --- |
@@ -461,7 +463,7 @@ Mantieni le sezioni critiche brevi e limita le operazioni lente al loro interno,
 
 Riferimento: [Oracle, Intrinsic Locks and Synchronization](https://docs.oracle.com/javase/tutorial/essential/concurrency/locksync.html).
 
-## 9. Visibilità, volatile e variabili atomiche
+### 9. Visibilità, volatile e variabili atomiche
 
 La correttezza concorrente richiede di distinguere tre aspetti:
 
@@ -494,7 +496,7 @@ Un lavoratore può consultare il flag tra due unità di lavoro. Il flag non risv
 
 Riferimento: [Java Language Specification, capitolo 17](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html).
 
-### AtomicInteger
+#### AtomicInteger
 
 Per un contatore indipendente, `AtomicInteger` offre operazioni atomiche già pronte.
 
@@ -523,11 +525,11 @@ Due variabili atomiche distinte non costituiscono automaticamente una transazion
 
 Riferimento: [API AtomicInteger](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicInteger.html).
 
-## 10. Coordinamento: wait, notifyAll e BlockingQueue
+### 10. Coordinamento: wait, notifyAll e BlockingQueue
 
 Proteggere i dati risponde alla domanda «chi può modificarli?». Coordinare i thread risponde anche a «quando un'attività può proseguire?».
 
-### 10.1 Attendere una condizione con un monitor
+#### 10.1 Attendere una condizione con un monitor
 
 Un consumatore potrebbe dover aspettare finché un produttore rende disponibile un valore. Un ciclo che controlla continuamente una variabile spreca CPU; `wait()` permette di sospendersi rilasciando il monitor su cui viene invocato.
 
@@ -581,7 +583,7 @@ Se il thread possiede altri monitor, `wait()` non rilascia anche quelli.
 
 Riferimento: [API Object: wait e notifiche](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html#wait()).
 
-### 10.2 Produttore e consumatore con BlockingQueue
+#### 10.2 Produttore e consumatore con BlockingQueue
 
 Per un'applicazione, una coda concorrente evita di riscrivere molti dettagli del coordinamento. `ArrayBlockingQueue` ha capacità fissata: `put()` attende se la coda è piena, mentre `take()` attende se è vuota.
 
@@ -639,7 +641,7 @@ La capacità limitata introduce **contropressione**: un produttore troppo veloce
 
 Riferimento: [API BlockingQueue](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/BlockingQueue.html).
 
-## 11. Deadlock e altri problemi di avanzamento
+### 11. Deadlock e altri problemi di avanzamento
 
 Un **deadlock** è una situazione in cui più thread attendono risorse possedute l'uno dall'altro e nessuno riesce a proseguire.
 
@@ -656,7 +658,7 @@ Altri problemi sono la **starvation**, quando un'attività rimane continuamente 
 
 Riferimento sul deadlock: [Oracle, Deadlock](https://docs.oracle.com/javase/tutorial/essential/concurrency/deadlock.html).
 
-## 12. ExecutorService, Callable e Future
+### 12. ExecutorService, Callable e Future
 
 Creare manualmente un thread per ogni piccolo compito rende più difficile controllare risorse e terminazione. Un `ExecutorService` separa la descrizione dei compiti dalla gestione della loro esecuzione.
 
@@ -730,7 +732,7 @@ Il risultato è `500500`. I due compiti vengono sottoposti prima delle chiamate 
 
 Riferimento: [API ExecutorService](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ExecutorService.html).
 
-### Timeout, cancellazione e dimensionamento
+#### Timeout, cancellazione e dimensionamento
 
 - `future.get(timeout, unit)` limita l'attesa del chiamante; alla scadenza lancia `TimeoutException`, senza cancellare automaticamente il compito.
 - `future.cancel(true)` tenta la cancellazione e può richiedere l'interruzione del thread che esegue il compito; il codice deve collaborare.
@@ -742,7 +744,7 @@ Per calcoli intensivi, parti da un numero di lavoratori proporzionato ai process
 
 Riferimenti: [API Future](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Future.html) e [API ThreadPoolExecutor](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html).
 
-## 13. Thread virtuali: Java 21 e successivi
+### 13. Thread virtuali: Java 21 e successivi
 
 I thread creati con `new Thread(...)` sono **thread di piattaforma**, normalmente associati a thread del sistema operativo. I **thread virtuali** sono gestiti dalla JVM e consentono molte attività concorrenti con un costo per thread generalmente inferiore.
 
@@ -788,7 +790,7 @@ Anche con i thread virtuali restano necessari sincronizzazione dei dati, cancell
 
 Riferimento: [Oracle, Virtual Threads](https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html).
 
-## 14. Applicazione ai server di rete
+### 14. Applicazione ai server di rete
 
 In un server TCP sequenziale, un client lento può occupare il flusso di esecuzione mentre altri client attendono. Una struttura concorrente assegna la gestione delle connessioni a lavoratori separati.
 
@@ -814,7 +816,27 @@ Ogni gestore dovrebbe possedere il socket della propria connessione e chiuderlo 
 
 Riferimenti: [API Socket](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/Socket.html) e [API ServerSocket](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/ServerSocket.html).
 
-## 15. Errori comuni e metodo di verifica
+## 🔗 Esempi di Riferimento
+
+Gli esempi della cartella [esempi](esempi/README.md) applicano i concetti della guida ai socket TCP:
+
+- [Esempio 01: Thread](esempi/es01-Thread/MultithreadedTcpServer.java) - Un thread per client estendendo `Thread`.
+- [Esempio 02: Runnable](esempi/es02-Runnable/TcpServer.java) - Lo stesso server con un `Runnable` passato al costruttore di `Thread`.
+- [Esempio 03: Lambda](esempi/es03-Lambda/TcpServer.java) - Il gestore espresso come lambda.
+- [Esempio 04: Echo multithread](esempi/es04-EchoServerMultithread/README.md) - Confronto fra Thread, Runnable e lambda.
+- [ConnectionPoolServer](esempi/ConnectionPoolServer.java) - `ExecutorService` con numero massimo di worker.
+
+**Riferimenti ufficiali.** Le API collegano questa guida a Java 21, distinguendo nel testo le funzionalità che richiedono quella versione. I tutorial storici di Oracle sono riferiti a JDK 8: rimangono utili per i meccanismi fondamentali, mentre per le API moderne occorre usare la documentazione della versione scelta.
+
+- [Oracle, percorso Concurrency](https://docs.oracle.com/javase/tutorial/essential/concurrency/)
+- [API Thread](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html)
+- [Java Language Specification, Threads and Locks](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html)
+- [API java.util.concurrent](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/package-summary.html)
+- [API ReentrantLock](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html)
+- [API CountDownLatch](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CountDownLatch.html)
+- [Oracle, Virtual Threads](https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html)
+
+## 💡 Best Practices, Tips & Tricks
 
 | Errore | Correzione |
 | --- | --- |
@@ -841,45 +863,31 @@ Le stampe aiutano a seguire un'esecuzione, ma ne alterano i tempi e possono nasc
 
 Un thread dump permette di osservare stack e attese; gli strumenti di diagnosi possono aiutare a riconoscere blocchi e contese. Sono indizi da collegare al codice, non una prova generale di correttezza.
 
-## 16. Esercizi e domande di ripasso
+## 🧠 Verifica dell'Apprendimento
 
-### Esercizio 1 — Due sequenze concorrenti
+### Domande a Scelta Multipla
 
-Crea due `Runnable`: uno stampa i numeri da 1 a 10, l'altro le lettere da A a J. Dai un nome ai thread, avviali entrambi e attendili prima di stampare «Fine».
+1. **Che cosa accade chiamando `t.run()` invece di `t.start()`?**  
+    a) Viene avviato un nuovo thread, ma con priorità minore  
+    b) Il codice viene eseguito nel thread corrente, senza concorrenza  
+    c) Viene lanciata `IllegalThreadStateException`
 
-**Verifica:** ogni sequenza mantiene il proprio ordine; la disposizione relativa delle due sequenze può cambiare; «Fine» è sempre l'ultima riga.
+2. **Quattro thread eseguono 100000 volte `contatore++` su un `int` condiviso non protetto. Quale risultato è possibile?**  
+    a) Sempre esattamente 400000  
+    b) Un valore minore o uguale a 400000, diverso da un'esecuzione all'altra  
+    c) Un valore maggiore di 400000
 
-### Esercizio 2 — Contatore condiviso
+3. **Perché la condizione prima di `wait()` va controllata in un ciclo `while`?**  
+    a) Per i risvegli spuri e perché la condizione può cambiare prima che il thread riacquisisca il monitor  
+    b) Perché `wait()` restituisce sempre `false` la prima volta  
+    c) Perché `if` non è ammesso all'interno di un blocco `synchronized`
 
-Adatta `ContatoreNonSicuro` a quattro thread, ciascuno con 100000 incrementi. Realizza poi una versione con `synchronized` e una con `AtomicInteger`.
+### Risposte alle Domande
+1. **Risposta corretta: b)** `run()` è una normale chiamata di metodo; solo `start()` crea un nuovo flusso di esecuzione.
+2. **Risposta corretta: b)** `++` è composto da lettura, somma e scrittura: due thread possono leggere lo stesso valore e perdere un incremento.
+3. **Risposta corretta: a)** Dopo il risveglio la condizione va ricontrollata prima di procedere.
 
-**Verifica:** le versioni corrette devono restituire `400000`. Non pretendere che la versione errata fallisca a ogni esecuzione.
-
-### Esercizio 3 — Lavoratore interrompibile
-
-Avvia un thread che alterna un breve lavoro e un'attesa. Usa un `CountDownLatch` per sapere quando è pronto, richiedi l'interruzione e attendi l'uscita.
-
-**Verifica:** il lavoratore termina, esegue la pulizia e non continua a lavorare dopo aver riconosciuto la richiesta.
-
-### Esercizio 4 — Coda con più consumatori
-
-Estendi `ProduttoreConsumatore` a due consumatori. Il produttore inserisce i valori da 1 a 20 e, alla fine, un segnale di terminazione per ogni consumatore.
-
-**Verifica:** ciascun numero viene elaborato una sola volta, la somma dei valori elaborati è `210` ed entrambi i consumatori terminano. La somma condivisa deve essere protetta oppure calcolata da risultati separati.
-
-### Esercizio 5 — Risultati con un executor
-
-Dividi la somma da 1 a 1000000 in quattro intervalli. Usa `Callable<Long>` e combina i risultati ottenuti dai `Future`. Usa `long` anche per gli accumulatori parziali.
-
-**Verifica:** il totale è `500000500000`; l'executor termina anche quando un compito fallisce.
-
-### Esercizio 6 — Progetto di un echo server concorrente
-
-Progetta un server che accetta più client, legge righe e le rimanda al mittente. Scegli un pool con coda limitata oppure un executor di thread virtuali con un limite separato alle connessioni ammesse.
-
-**Verifica:** un client in attesa non impedisce il servizio agli altri; i socket vengono chiusi anche in caso di rifiuto o errore; lo spegnimento gestisce sia l'ascolto sia le connessioni già accettate.
-
-### Domande di ripasso
+### Domande di Ripasso (risposta aperta)
 
 1. Perché chiamare `run()` non equivale a chiamare `start()`?
 2. Qual è la differenza tra concorrenza e parallelismo?
@@ -908,17 +916,45 @@ Progetta un server che accetta più client, legge righe e le rimanda al mittente
 
 </details>
 
-## 17. Riferimenti ufficiali
+### Proposte di Esercizi
 
-Le API collegano questa guida a Java 21, distinguendo nel testo le funzionalità che richiedono quella versione. I tutorial storici di Oracle sono riferiti a JDK 8: rimangono utili per i meccanismi fondamentali, mentre per le API moderne occorre usare la documentazione della versione scelta.
+#### Esercizio 1 (Facile) — Due sequenze concorrenti
 
-- [Oracle, percorso Concurrency](https://docs.oracle.com/javase/tutorial/essential/concurrency/)
-- [API Thread](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html)
-- [Java Language Specification, Threads and Locks](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html)
-- [API java.util.concurrent](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/package-summary.html)
-- [API ReentrantLock](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html)
-- [API CountDownLatch](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CountDownLatch.html)
-- [Oracle, Virtual Threads](https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html)
+Crea due `Runnable`: uno stampa i numeri da 1 a 10, l'altro le lettere da A a J. Dai un nome ai thread, avviali entrambi e attendili prima di stampare «Fine».
 
+**Verifica:** ogni sequenza mantiene il proprio ordine; la disposizione relativa delle due sequenze può cambiare; «Fine» è sempre l'ultima riga.
 
-[Indice del modulo](README.md) · [Applicazione: server multithread](02-Server-Multithreaded.md) · [Sincronizzazione nei server](03-Sincronizzazione-Risorse-Condivise.md) · [Gestione avanzata](04-Multithreading-Avanzato.md)
+#### Esercizio 2 (Facile) — Contatore condiviso
+
+Adatta `ContatoreNonSicuro` a quattro thread, ciascuno con 100000 incrementi. Realizza poi una versione con `synchronized` e una con `AtomicInteger`.
+
+**Verifica:** le versioni corrette devono restituire `400000`. Non pretendere che la versione errata fallisca a ogni esecuzione.
+
+#### Esercizio 3 (Intermedio) — Lavoratore interrompibile
+
+Avvia un thread che alterna un breve lavoro e un'attesa. Usa un `CountDownLatch` per sapere quando è pronto, richiedi l'interruzione e attendi l'uscita.
+
+**Verifica:** il lavoratore termina, esegue la pulizia e non continua a lavorare dopo aver riconosciuto la richiesta.
+
+#### Esercizio 4 (Intermedio) — Coda con più consumatori
+
+Estendi `ProduttoreConsumatore` a due consumatori. Il produttore inserisce i valori da 1 a 20 e, alla fine, un segnale di terminazione per ogni consumatore.
+
+**Verifica:** ciascun numero viene elaborato una sola volta, la somma dei valori elaborati è `210` ed entrambi i consumatori terminano. La somma condivisa deve essere protetta oppure calcolata da risultati separati.
+
+#### Esercizio 5 (Intermedio) — Risultati con un executor
+
+Dividi la somma da 1 a 1000000 in quattro intervalli. Usa `Callable<Long>` e combina i risultati ottenuti dai `Future`. Usa `long` anche per gli accumulatori parziali.
+
+**Verifica:** il totale è `500000500000`; l'executor termina anche quando un compito fallisce.
+
+#### Esercizio 6 (Avanzato) — Progetto di un echo server concorrente
+
+Progetta un server che accetta più client, legge righe e le rimanda al mittente. Scegli un pool con coda limitata oppure un executor di thread virtuali con un limite separato alle connessioni ammesse.
+
+**Verifica:** un client in attesa non impedisce il servizio agli altri; i socket vengono chiusi anche in caso di rifiuto o errore; lo spegnimento gestisce sia l'ascolto sia le connessioni già accettate.
+
+## Navigazione del Corso
+- [📑 Torna all'Indice del Corso](../README.md)
+- [⬅️ Modulo Precedente: Socket TCP](../03-Socket-TCP/README.md)
+- [➡️ Guida Successiva](02-Server-Multithreaded.md)

@@ -15,13 +15,13 @@ import java.net.Socket;
 public class TcpServer {
 	public static void main(String[] args) throws Exception {
 		
-		int severPort=8765;
+		int serverPort=8765;
 		String clientMsg = "";
 		
 		try {			 
 			// Creazione del socket sul server e ascolto sulla porta
-			ServerSocket serverSocket = new ServerSocket(severPort);
-			System.out.println("Server: in ascolto sulla porta " + severPort);
+			ServerSocket serverSocket = new ServerSocket(serverPort);
+			System.out.println("Server: in ascolto sulla porta " + serverPort);
 
 			// Attesa della connessione con il client
 			Socket clientSocket = serverSocket.accept();

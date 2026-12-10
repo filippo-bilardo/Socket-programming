@@ -7,16 +7,16 @@
  * Spiegazione:
  * 1. Accetta host (IP o nome) da riga di comando
  * 2. Utilizza un ThreadPoolExecutor per gestire le connessioni concorrenti
- * 3. Scansiona tutte le porte (1-65535) o un range specificato
+ * 3. Scansiona le porte 1-1024 (default) o un range specificato (max 1-65535)
  * 4. Mostra risultati in tempo reale e statistiche finali
  * 
  * Utilizzo:
  * java PortScannerMultithread <host> [porta_inizio] [porta_fine] [num_thread]
  * 
- * Esempi:
- * java PortScannerMultithread google.com
- * java PortScannerMultithread 192.168.1.1 1 1000 50
+ * Esempi (solo host propri o autorizzati, vedi README_PortScanner.md):
+ * java PortScannerMultithread localhost
  * java PortScannerMultithread localhost 8000 9000
+ * java PortScannerMultithread scanme.nmap.org 20 100 20
  * 
  * @author Socket Programming Course
  * @version 1.0
@@ -43,7 +43,7 @@ public class PortScannerMultithread {
     private static final int DEFAULT_TIMEOUT = 1000; // 1 secondo
     private static final int DEFAULT_THREAD_COUNT = 100; // Thread simultanei
     private static final int DEFAULT_START_PORT = 1;
-    private static final int DEFAULT_END_PORT = 65535;
+    private static final int DEFAULT_END_PORT = 1024; // Porte well-known: scansione breve e meno invasiva
     
     // Statistiche
     private static final AtomicInteger portsScanned = new AtomicInteger(0);
@@ -336,14 +336,15 @@ public class PortScannerMultithread {
         System.out.println("Parametri:");
         System.out.println("  host         - IP o nome host da scansionare (obbligatorio)");
         System.out.println("  porta_inizio - Porta iniziale (default: 1)");
-        System.out.println("  porta_fine   - Porta finale (default: 65535)");
+        System.out.println("  porta_fine   - Porta finale (default: 1024, massimo 65535)");
         System.out.println("  num_thread   - Numero thread (default: 100)");
         System.out.println();
         System.out.println("Esempi:");
-        System.out.println("  java PortScannerMultithread google.com");
-        System.out.println("  java PortScannerMultithread 192.168.1.1 1 1000");
+        System.out.println("  java PortScannerMultithread localhost");
         System.out.println("  java PortScannerMultithread localhost 8000 9000 50");
-        System.out.println("  java PortScannerMultithread scanme.nmap.org 1 1000 200");
+        System.out.println("  java PortScannerMultithread scanme.nmap.org 20 100 20");
+        System.out.println();
+        System.out.println("Scansiona solo localhost, host del laboratorio autorizzati o scanme.nmap.org.");
     }
     
     public static void main(String[] args) {

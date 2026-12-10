@@ -12,6 +12,28 @@
  * 
  * javac ClientBase.java && java ClientBase [host] [porta]
  * 
+ * Output atteso (verso ServerIterativo; l'utente digita "Ciao server"):
+ *   🚀 Client Echo - Test Server
+ *   ==============================
+ *   ...
+ *   🔗 Connessione al server localhost:8840...
+ *   ✅ Connessione stabilita!
+ *   📋 Informazioni connessione:
+ *      Local: /127.0.0.1:42624
+ *      Remote: localhost/127.0.0.1:8840
+ *
+ *   📨 Server: 🎉 Benvenuto nel Server Echo! (Client #1)
+ *   📨 Server: 💡 Digita 'quit' per disconnetterti
+ *
+ *   💬 Sessione interattiva avviata (digita 'quit' per uscire)
+ *   ...
+ *   Tu: Ciao server
+ *   📨 Server: 📡 Echo #1 [10:40:38]: Ciao server
+ *   Tu: quit
+ * Il prompt "Tu: " e le risposte sono stampati da due thread diversi, quindi
+ * possono apparire sulla stessa riga. Per ServerConcorrente usa la porta 8841:
+ *   java ClientBase localhost 8841
+ *
  * @author Socket Programming Course
  * @version 1.0
  */
@@ -41,9 +63,9 @@ public class ClientBase {
         
         try (
             Socket socket = new Socket(host, port);
-            BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-            PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-            Scanner scanner = new Scanner(System.in)
+            BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), java.nio.charset.StandardCharsets.UTF_8));
+            PrintWriter out = new PrintWriter(new java.io.OutputStreamWriter(socket.getOutputStream(), java.nio.charset.StandardCharsets.UTF_8), true);
+            Scanner scanner = new Scanner(System.in, java.nio.charset.StandardCharsets.UTF_8)
         ) {
             System.out.println("✅ Connessione stabilita!");
             System.out.println("📋 Informazioni connessione:");

@@ -1,4 +1,4 @@
-# 4. Java Networking: Indipendenza dalla Piattaforma e Funzionalità Ricche
+# 6. Java Networking: Indipendenza dalla Piattaforma e Funzionalità Ricche
 
 ## Introduzione
 Java è stato progettato sin dall'inizio (1995) con il networking nel suo DNA. A differenza di altri linguaggi che richiedono librerie esterne o adattamenti specifici per piattaforma, Java offre un supporto nativo, robusto e **completamente indipendente dalla piattaforma** per lo sviluppo di applicazioni di rete. 🌐
@@ -19,13 +19,16 @@ Socket socket = new Socket("example.com", 80);
 ```
 
 ### Confronto con Altri Linguaggi
-| Linguaggio | Dipendenze Piattaforma | Librerie Networking |
+| Linguaggio | Codice di rete portabile tra sistemi operativi | Supporto socket nella libreria standard |
 |------------|------------------------|---------------------|
-| **Java** | ❌ Nessuna | ✅ Native nel JDK |
-| C/C++ | ✅ Alta (POSIX/WinAPI) | ❌ Librerie esterne |
-| Python | ⚠️ Minima (ma dipendenze) | ✅ Standard library |
-| C# | ✅ Windows-centric | ✅ .NET Framework |
-| Rust | ⚠️ Minima (ma dipendenze) | ❌ Librerie esterne |
+| **Java** | ✅ Sì, lo stesso bytecode gira su ogni JVM | ✅ `java.net`, `java.nio`, `java.net.http` |
+| C/C++ | ⚠️ Parziale: API POSIX su Linux/macOS, Winsock su Windows (differenze da gestire) | ⚠️ Nessuna API socket nello standard C/C++: si usano le API del sistema operativo o librerie (es. Boost.Asio) |
+| Python | ✅ Sì, richiede l'interprete | ✅ Modulo `socket`, `asyncio` |
+| C# | ✅ Sì con .NET moderno (Windows, Linux, macOS) | ✅ `System.Net.Sockets` |
+| Rust | ✅ Sì, ricompilando per ogni piattaforma | ✅ `std::net` (TCP/UDP); librerie per I/O asincrono (es. Tokio) |
+
+Java non è l'unico linguaggio portabile: il suo punto di forza è che **lo stesso file
+`.class`** funziona su ogni sistema con una JVM, senza ricompilare.
 
 ### Componenti di Networking Integrati in Java
 ```java
@@ -37,8 +40,8 @@ ServerSocket serverSocket = new ServerSocket(port);
 DatagramSocket udpSocket = new DatagramSocket();
 DatagramPacket packet = new DatagramPacket(data, length);
 
-// URL Handling
-URL url = new URL("http://example.com");
+// URL Handling (new URL(String) è deprecato da Java 20: si parte da un URI)
+URL url = URI.create("http://example.com").toURL();
 URLConnection connection = url.openConnection();
 
 // Indirizzi di Rete
@@ -63,23 +66,23 @@ graph TB
 ### Gestione Automatica delle Differenze di OS
 
 #### Differenze Astratte:
-- **Separatori di percorso**: Java usa `/` sempre (JVM converte automaticamente)
-- **Encoding dei caratteri**: Gestione uniforme con Unicode
-- **Byte order**: Network byte order automatico
-- **Gestione errori**: Eccezioni invece di codici OS-specifici
+- **Byte order**: `DataOutputStream`/`DataInputStream` e `ByteBuffer` usano per default il *network byte order* (big-endian), indipendentemente dalla CPU
+- **Encoding dei caratteri**: le stringhe sono Unicode; la codifica dei byte in rete va però scelta esplicitamente (es. `StandardCharsets.UTF_8`), altrimenti con JDK < 18 dipende dal sistema
+- **Gestione errori**: eccezioni Java (`ConnectException`, `SocketTimeoutException`, ...) invece dei codici di errore specifici (`errno`, `WSAGetLastError`)
+- **Percorsi dei file**: `java.nio.file.Path` gestisce i separatori del sistema (`/` o `\`); per costruire percorsi portabili usa `Path.of("dir", "file")`
 
 ## 🚀 Funzionalità Avanzate Built-in
 
 ### 1. Gestione Automatica dei Protocolli
 ```java
-// Java gestisce automaticamente:
-// - Handshake TCP
-// - Conversione endianness
-// - Timeout e ritry
-// - Buffer management
+// Il sistema operativo gestisce per Java (e per ogni altro linguaggio):
+// - handshake TCP, ritrasmissioni, controllo di flusso e di congestione
+// - buffer di invio e ricezione del kernel
+// Il programmatore sceglie invece i timeout applicativi:
 
 Socket socket = new Socket();
-socket.connect(new InetSocketAddress(host, port), 5000); // Timeout automatico
+socket.connect(new InetSocketAddress(host, port), 5000); // Timeout di connessione: 5 s
+socket.setSoTimeout(10000);                              // Timeout di ogni lettura: 10 s
 ```
 
 ### 2. Supporto Multithreading Integrato
@@ -93,14 +96,18 @@ try (ServerSocket server = new ServerSocket(8080)) {
 }
 ```
 
-### 3. Gestione Sicurezza e Permessi
+### 3. Sicurezza delle Comunicazioni
 ```java
-// Security Manager integrato
-SecurityManager manager = System.getSecurityManager();
-if (manager != null) {
-    manager.checkConnect(host, port); // Controllo permessi
+// TLS integrato nel JDK: SSLSocket al posto di Socket
+SSLSocketFactory factory = (SSLSocketFactory) SSLSocketFactory.getDefault();
+try (SSLSocket socket = (SSLSocket) factory.createSocket("example.com", 443)) {
+    socket.startHandshake(); // Verifica il certificato del server e negozia le chiavi
 }
 ```
+
+> ⚠️ Il vecchio `SecurityManager` è deprecato dal JDK 17 e disabilitato in modo
+> permanente dal JDK 24 (JEP 486): non va più usato per limitare l'accesso alla rete.
+> Oggi si usano firewall, container e permessi del sistema operativo.
 
 ### 4. Supporto per Protocolli Applicativi
 ```java
@@ -116,20 +123,48 @@ HttpResponse<String> response = client.send(request,
 
 ## 💡 Esempi di Indipendenza dalla Piattaforma
 
+Lo stesso programma compilato una sola volta funziona su Windows, Linux e macOS:
+
+```java
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+
+public class InfoRete {
+    public static void main(String[] args) throws Exception {
+        System.out.println("Sistema: " + System.getProperty("os.name"));
+        System.out.println("Host locale: " + InetAddress.getLocalHost());
+        // Elenca le interfacce attive: i nomi cambiano (eth0, en0, "Ethernet"),
+        // ma il codice è identico su ogni sistema operativo.
+        NetworkInterface.networkInterfaces()
+                .filter(ni -> { try { return ni.isUp(); } catch (Exception e) { return false; } })
+                .forEach(ni -> System.out.println(" - " + ni.getName()));
+    }
+}
+```
+
+Output atteso (esempio su Linux; su Windows i nomi delle interfacce sono diversi):
+```text
+Sistema: Linux
+Host locale: pc-laboratorio/192.168.1.20
+ - lo
+ - eth0
+```
+
 ## 🛡️ Vantaggi dell'Approccio Java
 
 ### 1. **Zero Dipendenze Esterne**
 ```java
 // Tutto nel JDK - nessun download aggiuntivo
-import java.net.*;     // Socket, URL, HTTP
-import java.nio.*;     // Canali ad alte prestazioni
-import java.security.*; // Crittografia e sicurezza
+import java.net.*;            // Socket, ServerSocket, DatagramSocket, URL/URI
+import java.net.http.*;       // HttpClient (JDK 11+)
+import java.nio.channels.*;   // Canali non bloccanti e Selector
+import javax.net.ssl.*;       // TLS: SSLSocket, SSLContext
 ```
 
 ### 2. **Manutenibilità e Leggibilità**
 ```java
 // Codice chiaro e auto-documentante
-URL url = new URL("https://api.service.com/data");
+URL url = URI.create("https://api.service.com/data").toURL();
 URLConnection conn = url.openConnection();
 
 // vs codice C equivalente molto più verboso
@@ -194,13 +229,15 @@ try (ServerSocket server = new ServerSocket(8080)) {
 ## 📊 Confronto Pratico: Java vs Altri Linguaggi
 
 ### Sviluppo di un Server Echo
-**Java (15 righe):**
+**Java (frammento essenziale, un client alla volta):**
 ```java
 try (ServerSocket server = new ServerSocket(8080)) {
-    Socket client = server.accept();
-    InputStream in = client.getInputStream();
-    OutputStream out = client.getOutputStream();
-    in.transferTo(out); // Echo automatico
+    while (true) {
+        try (Socket client = server.accept()) {
+            // Copia tutto ciò che arriva verso il mittente finché il client non chiude (EOF)
+            client.getInputStream().transferTo(client.getOutputStream());
+        }
+    }
 }
 ```
 
@@ -233,7 +270,7 @@ with socket.socket() as s:
 
 ### Quando Considerare Alternative:
 - ⚠️ **Embedded Systems con Risorse Limitate**
-- ⚠️ **Performance Estreme Real-Time**
+- ⚠️ **Performance estreme real-time** (le pause del garbage collector vanno considerate)
 - ⚠️ **Controllo Hardware Diretto**
 
 ## 🔮 Il Futuro: Java nel Moderno Networking
@@ -241,17 +278,18 @@ with socket.socket() as s:
 ### HTTP/2 Client (Java 11+)
 ```java
 HttpClient client = HttpClient.newBuilder()
-    .version(HTTP_2)
+    .version(HttpClient.Version.HTTP_2) // Usa HTTP/2 se il server lo supporta, altrimenti HTTP/1.1
     .build();
 
 HttpRequest request = HttpRequest.newBuilder()
-    .uri(URI.create("https://http2.golang.org"))
+    .uri(URI.create("https://www.example.com/"))
     .build();
 
-// Supporto moderno per protocolli recenti
+HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+System.out.println(response.version() + " " + response.statusCode()); // es. HTTP_2 200
 ```
 
-### WebSocket API (Java EE/Jakarta EE)
+### WebSocket API (Jakarta EE; lato client anche `java.net.http.WebSocket` dal JDK 11)
 ```java
 @ServerEndpoint("/chat")
 public class ChatEndpoint {
@@ -273,13 +311,9 @@ Java rimane una scelta eccellente per lo sviluppo di applicazioni di rete grazie
 5. **👥 Vasta community** e ecosystem
 
 ```java
-// Il sogno "Write Once, Run Anywhere" è realtà
-// nel mondo del networking Java!
-System.out.println("Java: il linguaggio di networking cross-platform per eccellenza! 🚀");
+// "Write Once, Run Anywhere" applicato al networking
+System.out.println("Stesso bytecode, stessa API di rete su ogni sistema operativo");
 ```
----
-
-*"Java non ha solo reso il networking accessibile - lo ha reso elegante e portabile."* - James Gosling
 
 ---
 
@@ -290,5 +324,5 @@ System.out.println("Java: il linguaggio di networking cross-platform per eccelle
 
 ---
 
-*Corso "Socket Programming in Java" - ITIS Cannizzaro"*  
+*Corso "Socket Programming in Java" - ITIS Cannizzaro*  
 *Versione 1.0 - Ottobre 2025*

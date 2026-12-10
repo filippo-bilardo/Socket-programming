@@ -3,6 +3,20 @@
  * Il main riceve dal socket; un thread daemon legge la console e invia le righe.
  * Così una chiusura remota termina il programma anche con la tastiera ancora in attesa.
  * Avvio: java ChatClient [host] [porta]. Default: localhost, 9999. JDK 11+.
+ *
+ * Output atteso di Client1 (stessa sessione descritta in ChatServer.java;
+ * Client1 invia anche /list prima di uscire):
+ *   Connessione al server riuscita!
+ *   Sei stato registrato come: Client1
+ *   [SERVER]: Benvenuto Client1! Client connessi: 1
+ *   Comandi: /list, /quit. Scrivi un messaggio e premi Invio.
+ *   [SERVER]: Client2 si è connesso. Client online: 2
+ *   [TU]: Ciao a tutti
+ *   [Client2]: Ciao!
+ *   [SERVER]: Utenti online: Client1, Client2
+ *   [SERVER]: Client2 si è disconnesso. Client online: 1
+ *   [SERVER]: Arrivederci Client1
+ *   Connessione chiusa dal server.
  */
 import java.io.BufferedReader;
 import java.io.BufferedWriter;

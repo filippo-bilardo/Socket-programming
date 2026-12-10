@@ -10,6 +10,9 @@
  *   java DaytimeClient localhost 1313
  *
  * Il peer è esplicito anche con payload vuoto; risposte di altri endpoint non vengono accettate.
+ *
+ * Output atteso (data e ora UTC del server in formato ISO-8601):
+ *   2026-12-09T20:43:36.814219626Z
  */
 
 import java.net.*;

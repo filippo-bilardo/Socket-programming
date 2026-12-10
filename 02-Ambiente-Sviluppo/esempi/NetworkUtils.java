@@ -9,6 +9,26 @@
  * 2. Latency tester per misurare tempi di risposta
  * 3. Bandwidth tester per verificare throughput
  * 
+ * Esempi di output:
+ *   java NetworkUtils latency localhost 22 3
+ *     ⏱️ Test Latenza: localhost:22
+ *     ========================================
+ *     Tentativo 1: 1 ms
+ *     Tentativo 2: 0 ms
+ *     Tentativo 3: 0 ms
+ *
+ *     Risultati: 3/3 successi, latenza media: 0.3 ms
+ *
+ *   java NetworkUtils scan localhost 20 90
+ *     🔍 Port Scan: localhost (porte 20-90)
+ *     ============================================================
+ *     ✅ Porta 22 APERTA
+ *     ✅ Porta 80 APERTA
+ *   (le porte aperte compaiono in ordine casuale: le prove sono parallele)
+ *
+ * "latency" misura il tempo di connessione TCP (handshake), non un ping ICMP.
+ * "throughput" richiede un server echo di byte sulla porta indicata.
+ *
  * @author Socket Programming Course
  * @version 1.0
  */
@@ -173,7 +193,7 @@ public class NetworkUtils {
                 String timestamp = LocalDateTime.now().format(formatter);
                 System.out.printf("[%s] Connesso in %d ms%n", timestamp, connectTime);
                 
-                socket.close();
+                // Nessun close() esplicito: lo esegue il try-with-resources.
                 Thread.sleep(2000); // Check ogni 2 secondi
                 
             } catch (Exception e) {

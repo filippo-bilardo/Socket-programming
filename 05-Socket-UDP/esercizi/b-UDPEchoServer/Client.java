@@ -10,6 +10,10 @@
  *   java Client localhost 9876
  *
  * bye conclude il client dopo l’echo; EOF chiude senza inviare. Un timeout lascia l’esito della richiesta non noto.
+ *
+ * Output atteso (input da tastiera "ciao" e poi "bye"):
+ *   ECHO ciao
+ *   ECHO bye
  */
 
 import java.net.*;
