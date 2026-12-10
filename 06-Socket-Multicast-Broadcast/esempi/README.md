@@ -1,42 +1,105 @@
-# Esempi — Broadcast, multicast e discovery
+# Esempi — Multicast, broadcast e discovery
 
-JDK 11+ e Node.js per il confronto fra linguaggi. Nessuna libreria esterna. Compila dalla cartella del singolo esempio con `javac -encoding UTF-8 *.java`; in multicast includi il file MulticastSupport.java presente nella stessa cartella.
+Ogni cartella è un esempio indipendente: compila ed esegui **dalla cartella dell'esempio**. Gli esempi Java richiedono JDK 11+, quelli Node.js usano solo moduli integrati (niente `npm install`). Le versioni Java e Node.js dello stesso esempio usano lo stesso formato e possono essere incrociate.
 
-Le varianti Node.js usano l'utility `udp-cli.js` nella cartella superiore: conserva la struttura delle directory. `npm run sender` e `npm run receiver`, dove presenti, sono scorciatoie; non servono npm install né package2.json. Per le prove iniziali usa i comandi espliciti sotto.
+> ℹ️ Per provare tutto su un solo PC imposta in **ogni terminale** `MULTICAST_IFACE=127.0.0.1` (Linux/macOS: `export MULTICAST_IFACE=127.0.0.1`; PowerShell: `$env:MULTICAST_IFACE="127.0.0.1"`). Per le prove fra PC usa l'IPv4 della scheda di rete. Avvia sempre prima i ricevitori.
 
-## Broadcast
+## 09.01 — Indirizzi multicast (guida 09)
 
-| Cartella | Ricevitore | Mittente |
-| --- | --- | --- |
-| [01.01-broadcast-java](01.01-broadcast-java/README.md) | `java BroadcastReceiver 5000` | `java BroadcastSender 5000 2000 255.255.255.255` |
-| [01.02-broadcast-js](01.02-broadcast-js/README.md) | `node broadcast-receiver.js 5000` | `node broadcast-sender.js 5000 2000 255.255.255.255` |
+```bash
+cd 09.01-indirizzi-multicast
+javac -encoding UTF-8 IndirizziMulticast.java
+java IndirizziMulticast                       # elenco predefinito
+java IndirizziMulticast 239.1.2.3 ff02::fb    # indirizzi a scelta
+```
+Non invia pacchetti: classifica gli indirizzi, calcola il MAC multicast ed elenca le interfacce.
 
-Mittente: porta, intervallo in ms, indirizzo, conteggio opzionale (0 = senza limite). Ricevitore: porta e conteggio opzionale. Il payload è `BROADCAST|Messaggio #N|Timestamp: T`, UTF-8. Per i test finiti usa per esempio conteggio 3 su entrambi i lati. Sullo stesso host avvia un solo ricevitore broadcast per porta; fra più host avvia un ricevitore su ciascun host.
+## 10.01 — Multicast in Java (guida 10)
 
-## Multicast
-
-Imposta MULTICAST_IFACE se necessario, seguendo la [guida](../09-Broadcast-Multicast.md). Avvia i ricevitori prima del mittente. Gli argomenti delle due famiglie sono diversi e sono indicati nei rispettivi README.
-
-| Cartella | Ricevitore | Mittente |
-| --- | --- | --- |
-| [02.01-multicast-base](02.01-multicast-base/README.md) | `java Receiver` oppure `node receiver.js` | `java Sender "Caffè"` oppure `node sender.js "Caffè"` |
-| [02.02-multicast-java](02.02-multicast-java/README.md) | `java MulticastReceiver 239.255.0.1 5000` | `java MulticastSender 239.255.0.1 5000 2000 1` |
-| [02.03-multicast-js](02.03-multicast-js/README.md) | `node multicast-receiver.js 239.255.0.1 5000` | `node multicast-sender.js 239.255.0.1 5000 2000 1` |
-
-La famiglia base usa gruppo 239.255.0.1, porta 9876 e un messaggio di testo. La famiglia configurabile usa per default porta 5000 e messaggi con numero, timestamp e TTL. Il TTL indica hop, non una regione geografica. Gli alias BaseSender/BaseReceiver nella cartella Java configurabile usano entrambi 239.255.0.1:19876 e tre messaggi per una prova finita.
-
-Prova due ricevitori e incrocia Java/Node.js. Verifica corto→lungo, UTF-8 e rifiuto dei messaggi oltre 1024 byte. La consegna resta best effort; una prova finita può andare in timeout se mancano datagrammi.
-
-## Discovery nella cartella corrente
-
-```sh
-javac -encoding UTF-8 NetworkDiscoveryBroadcast.java ServiceDiscoveryMulticast.java MulticastSupport.java
+```bash
+cd 10.01-multicast-java
+javac -encoding UTF-8 *.java
+java MulticastReceiver 239.255.0.1 6000 3          # terminale 1 (e 2: più ricevitori)
+java MulticastSender 239.255.0.1 6000 3 1000 1     # terminale 3: gruppo porta conteggio intervallo TTL
 ```
 
-- Broadcast: `java NetworkDiscoveryBroadcast respond`, poi in un altro terminale `java NetworkDiscoveryBroadcast scan 192.168.1.0/24`, sostituendo il CIDR. La porta predefinita è 8891; `scan 127.0.0.1` verifica localmente il protocollo tramite unicast. Trova soltanto i responder dell'esempio.
-- Multicast: `java ServiceDiscoveryMulticast discoverer`, poi `java ServiceDiscoveryMulticast announcer WebLab HTTP 8080`. Gruppo 239.255.0.2:8890, annunci ogni 5 s, scadenza locale dopo oltre 15 s senza annunci. L'annunciatore non avvia un server HTTP.
-- Prova finita: `java ServiceDiscoveryMulticast both WebLab HTTP 8080 6`.
+Ricevitore NIO, con filtro facoltativo sulla sorgente (Source-Specific Multicast):
+```bash
+java MulticastChannelReceiver 239.255.0.1 6000 3                 # tutte le sorgenti
+java MulticastChannelReceiver 239.255.0.1 6000 3 192.168.1.20    # solo da 192.168.1.20
+```
 
-La [guida discovery](../10-Discovery.md) specifica formato, correlazione delle risposte e identità delle istanze.
+Output di un ricevitore con tre messaggi:
+```text
+PRONTO gruppo 239.255.0.1:6000 interfaccia=lo (127.0.0.1)
+RICEVUTO da 127.0.0.1:48705 (25 byte): MULTICAST|1|1796917220405
+RICEVUTO da 127.0.0.1:48705 (25 byte): MULTICAST|2|1796917220619
+RICEVUTO da 127.0.0.1:48705 (25 byte): MULTICAST|3|1796917220819
+LASCIATO il gruppo 239.255.0.1
+```
 
-[Esercizi](../esercizi/README.md) · [Indice modulo](../README.md)
+## 10.02 — Multicast in Node.js (guida 10)
+
+```bash
+cd 10.02-multicast-js
+node multicast-receiver.js 239.255.0.1 6000 3
+node multicast-sender.js 239.255.0.1 6000 3 1000 1
+```
+`multicast-support.js` contiene la scelta dell'interfaccia, equivalente a `MulticastSupport.java`. Prova anche le combinazioni Java → Node.js e Node.js → Java.
+
+## 11.01 — Broadcast in Java (guida 11)
+
+```bash
+cd 11.01-broadcast-java
+javac -encoding UTF-8 *.java
+java BroadcastAddresses                            # broadcast di ogni scheda
+java BroadcastAddresses 192.168.10.20/25           # calcolo da CIDR
+java BroadcastReceiver 6100 3                      # terminale 1
+java BroadcastSender 192.168.1.20/24 6100 3 1000   # terminale 2: destinazione porta conteggio intervallo
+```
+La destinazione può essere `255.255.255.255`, un broadcast diretto o un CIDR. Per una prova sul solo PC (Linux) usa `127.255.255.255`. Sullo stesso PC può ascoltare un solo ricevitore per porta.
+
+## 11.02 — Broadcast in Node.js (guida 11)
+
+```bash
+cd 11.02-broadcast-js
+node broadcast-receiver.js 6100 3
+node broadcast-sender.js 192.168.1.20/24 6100 3 1000
+```
+
+## 12.01 — Discovery (guida 12)
+
+```bash
+cd 12.01-discovery
+javac -encoding UTF-8 *.java
+
+# Richiesta broadcast, risposta unicast (porta 6200)
+java NetworkDiscoveryBroadcast respond             # su ogni PC da trovare
+java NetworkDiscoveryBroadcast scan 192.168.1.0/24 # sostituisci con la rete reale
+java NetworkDiscoveryBroadcast scan 127.0.0.1      # verifica del protocollo sul solo PC
+
+# Annunci multicast con scadenza (239.255.0.2:6201)
+java ServiceDiscoveryMulticast discoverer
+java ServiceDiscoveryMulticast announcer WebLab HTTP 8080
+java ServiceDiscoveryMulticast both WebLab HTTP 8080 6     # prova finita di 6 s sul solo PC
+```
+
+Output di `both WebLab HTTP 8080 6` con `MULTICAST_IFACE=127.0.0.1`:
+```text
+PRONTO discoverer 239.255.0.2:6201 interfaccia=lo
+PRONTO announcer 239.255.0.2:6201
+SERVIZIO WebLab (HTTP) @ 127.0.0.1:8080
+SERVIZIO WebLab (HTTP) @ 127.0.0.1:8080
+```
+
+## Problemi frequenti
+
+| Sintomo | Controlla |
+|---|---|
+| Il ricevitore non riceve nulla | Stesso gruppo e porta? `MULTICAST_IFACE` uguale in tutti i terminali? Ricevitore avviato prima del mittente? |
+| Funziona su un PC, non fra due PC | Interfaccia (spesso viene scelta la VPN), firewall in ingresso, Wi-Fi ospiti con isolamento dei client |
+| `BindException` sul secondo ricevitore broadcast | Normale: un solo ricevitore broadcast per porta e per PC |
+| `EACCES` in Node.js inviando in broadcast | Manca `setBroadcast(true)` |
+| `Network interface not configured for IPv4` | `MULTICAST_IFACE` indica una scheda senza IPv4 o non attiva |
+
+[Indice del modulo](../README.md) · [Esercizi](../esercizi/README.md)

@@ -1,39 +1,45 @@
 /**
- * 06-Socket-Multicast-Broadcast/esercizi/a-UDPMulticast/Sender.java
+ * Nome dell'Esempio: Esercizio a - mittente multicast (soluzione di riferimento)
+ * Guida di Riferimento: 10-Socket-Multicast-Java.md
  *
- * Obiettivo: Inviare un singolo datagramma a un gruppo multicast IPv4.
- * Protocollo: Testo UTF-8, massimo 1024 byte; default 239.255.0.1:19876, TTL 1.
- * Parametri: messaggio, porta, gruppo (facoltativi).
+ * Obiettivo: Inviare un singolo messaggio di testo UTF-8 al gruppo 239.255.0.10:6010 con TTL 1.
  *
- * Compilazione dalla cartella del file: javac -encoding UTF-8 *.java
- * Avvio:
- *   java Sender "Caffè e multicast" 19876 239.255.0.1
+ * Spiegazione:
+ * 1. Il mittente non fa join: per inviare a un gruppo basta indicarlo come destinazione.
+ * 2. La lunghezza del datagramma è in byte UTF-8 ("è" occupa 2 byte), massimo 1024.
+ * 3. L'interfaccia di uscita è quella scelta da MulticastSupport (o da MULTICAST_IFACE).
  *
- * Avvia prima i ricevitori; imposta MULTICAST_IFACE se necessario. Per inviare non occorre il join.
+ * Compilazione: javac -encoding UTF-8 *.java
+ * Avvio: java Sender "messaggio" [porta] [gruppo]
+ *   java Sender "Caffè"
+ *   java Sender bye          (termina i ricevitori)
+ *
+ * Output atteso:
+ *   INVIATO 6 byte a 239.255.0.10:6010 tramite eth0
+ *
+ * @author Socket Programming Course
+ * @version 1.0
  */
 
 import java.net.*;
 import java.nio.charset.StandardCharsets;
-/** Un datagramma al gruppo. java Sender [messaggio] [porta] [gruppo] */
+
 public class Sender {
-    // Legge i parametri della console e avvia il ruolo previsto da questa classe.
     public static void main(String[] args) throws Exception {
-        String message = args.length > 0 ? args[0] : "Messaggio da Sender: è UDP";
-        int port = args.length > 1 ? Integer.parseInt(args[1]) : 19876;
-        InetAddress group = MulticastSupport.group(args.length > 2 ? args[2] : "239.255.0.1");
-        // La codifica produce i byte del datagramma: la loro quantità può superare il numero di caratteri.
-        byte[] data = message.getBytes(StandardCharsets.UTF_8);
-        // Valida i parametri prima di aprire il socket o iniziare il ciclo di invio.
-        if (port < 1 || port > 65535 || data.length > 1024) throw new IllegalArgumentException("Porta o lunghezza non valida");
-        // Seleziona la scheda locale di uscita; il gruppo multicast è invece la destinazione del messaggio.
+        String message = args.length > 0 ? args[0] : "Ciao gruppo!";
+        int port = args.length > 1 ? Integer.parseInt(args[1]) : 6010;
+        InetAddress group = MulticastSupport.group(args.length > 2 ? args[2] : "239.255.0.10");
+
+        byte[] data = message.getBytes(StandardCharsets.UTF_8);   // Byte, non caratteri
+        if (data.length > 1024) throw new IllegalArgumentException("Messaggio oltre 1024 byte");
+
         NetworkInterface ni = MulticastSupport.networkInterface();
         try (MulticastSocket socket = new MulticastSocket()) {
-            // La scheda di uscita deve corrispondere a quella usata per la prova, soprattutto con VPN o più adattatori.
-            socket.setNetworkInterface(ni); socket.setTimeToLive(1);
+            socket.setNetworkInterface(ni);
+            socket.setTimeToLive(1);                                 // Solo la rete locale
             socket.setOption(StandardSocketOptions.IP_MULTICAST_LOOP, true);
-            // Spedisce un singolo datagramma: non viene creata una connessione TCP e non è prevista una conferma.
             socket.send(new DatagramPacket(data, data.length, group, port));
-            System.out.println("INVIATO " + data.length + " byte su " + ni.getName());
+            System.out.println("INVIATO " + data.length + " byte a " + group.getHostAddress() + ":" + port + " tramite " + ni.getName());
         }
     }
 }

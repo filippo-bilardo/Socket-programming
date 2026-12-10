@@ -1,35 +1,81 @@
-# b — Chat multicast con uscita locale
+# b — Chat multicast senza server
 
-## Traccia
+🎯 **Obiettivo:** realizzare una chat in cui **non esiste un server**: ogni partecipante invia i propri messaggi al gruppo `239.255.0.3:6020` e riceve quelli degli altri. Ogni istanza ha un thread che legge la tastiera e uno che riceve dalla rete.
 
-Completa [MulticastChat.java](MulticastChat.java), che segnala esplicitamente il TODO quando viene avviato: lo scheletro non implementa ancora il protocollo e non deve lanciare thread con cicli vuoti. [MulticastSupport.java](MulticastSupport.java) è l'utility già pronta per scegliere l'interfaccia e fare join.
+📚 **Guide di riferimento:** [10 — Socket multicast in Java](../../10-Socket-Multicast-Java.md); per i thread, [modulo 04](../../../04-Multithread/README.md).
 
-Usa gruppo 239.255.0.3, porta 5001 e TTL 1. Esegui almeno due istanze, con username diversi, prima sullo stesso host e poi fra host della LAN.
+> 🟨 È disponibile anche la **[versione Node.js](README_nodejs.md)** di questo esercizio, con lo stesso protocollo: le chat Java e Node.js possono dialogare fra loro.
+
+## Materiale fornito
+- [MulticastChat.java](MulticastChat.java): **scheletro** con i campi, il `main` e i metodi `run`, `send`, `receiveLoop`, `close` da completare (cerca i commenti `TODO 1`…`TODO 8`). Prima del completamento termina con `UnsupportedOperationException: TODO ...`.
+- [MulticastSupport.java](MulticastSupport.java): utility già pronta per gruppo, interfaccia e join.
+
+## Protocollo
+
+Ogni messaggio è un datagramma UTF-8 di al massimo **1024 byte**, con 5 campi separati da `|`:
+
+```text
+TIPO|id-istanza|seq|nome|testo
+```
+
+| Campo | Contenuto |
+|---|---|
+| `TIPO` | `JOIN` (ingresso), `MSG` (messaggio), `LEAVE` (uscita) |
+| `id-istanza` | UUID casuale generato all'avvio: distingue due utenti con lo stesso nome e permette di riconoscere i propri messaggi |
+| `seq` | Numero progressivo dei messaggi inviati da questa istanza (1, 2, 3, …) |
+| `nome` | Nome visualizzato, codificato con `URLEncoder` (UTF-8) |
+| `testo` | Testo del messaggio, codificato con `URLEncoder`; vuoto per `JOIN` e `LEAVE` |
+
+Esempio: `MSG|2b1c…e9|4|Anna|una+riga+con+caff%C3%A8+e+%7C+barra`
+
+La codifica dei campi permette di scrivere qualunque carattere, compreso `|`, senza rompere il formato.
 
 ## Requisiti
 
-1. Crea il socket multicast con riuso dell'indirizzo prima del bind e aderisci al gruppo sull'interfaccia scelta.
-2. Un thread legge dalla console; un thread separato riceve i datagrammi.
-3. Definisci un formato che contenga identità dell'istanza, nome visualizzato, numero di sequenza e testo UTF-8, per esempio JSON con massimo 1024 byte.
-4. Ripristina la capacità del DatagramPacket a ogni ricezione e scarta messaggi malformati o oltre limite.
-5. Il loopback è abilitato: decidi se mostrare anche i tuoi messaggi oppure filtrarli usando l'identità dell'istanza, non il solo username.
-6. `/quit` è **un comando locale**, non un messaggio che arresta tutti gli altri partecipanti. Anche EOF sulla console termina soltanto l'istanza locale.
-7. Alla chiusura imposta uno stato di arresto visibile al ricevitore, lascia il gruppo e chiudi il socket per sbloccare receive; poi attendi il termine del thread ricevitore. Riconosci SocketException come normale solo quando l'arresto è stato richiesto.
-8. Non attendere per sempre il thread di ricezione prima di aver chiuso il socket. Non usare busy loop.
-
-Letture bloccanti da System.in non vengono necessariamente sbloccate dall'interruzione di un altro thread. Disegna quindi il ciclo di vita a partire dall'uscita locale della console, senza promettere un arresto remoto istantaneo non implementato.
+1. **Apertura** (`run`): gruppo, interfaccia e socket con `MulticastSupport`; TTL 1.
+2. **Ricezione concorrente** (`receiveLoop`): un thread dedicato riceve i datagrammi finché la chat non viene chiusa.
+3. **Validazione**: scarta i messaggi troppo lunghi o malformati (numero di campi, `seq` non numerica, UUID non valido, tipo sconosciuto) senza terminare.
+4. **Propri messaggi**: il loopback multicast è attivo, quindi ogni istanza riceve anche i propri invii. Riconoscili con l'**id dell'istanza**, non con il nome.
+5. **Sequenze**: per ogni istanza remota ricorda l'ultima `seq`. Se ne mancano, stampa `! persi N messaggi di <nome>`; ignora duplicati e messaggi fuori ordine.
+6. **Visualizzazione**:
+   ```text
+   * Anna entra nella chat (192.168.1.20)
+   [Anna] ciao a tutti
+   * Anna lascia la chat
+   ```
+7. **Uscita locale**: `/quit` o la fine dell'input (Ctrl+D su Linux/macOS, Ctrl+Z e Invio su Windows) chiudono **solo questa istanza**, dopo aver inviato `LEAVE`. Nessun messaggio può chiudere le istanze degli altri.
+8. **Chiusura ordinata** (`close`): imposta `closing = true`, lascia il gruppo, chiudi il socket (questo sblocca `receive()`), attendi il thread ricevitore con `join(1000)`. Una `SocketException` durante la chiusura è normale e non va segnalata come errore.
+9. Nessun ciclo di attesa attiva (busy loop): il thread ricevitore resta bloccato in `receive()`.
 
 ## Compilazione e prove
 
-```sh
-javac -encoding UTF-8 MulticastChat.java MulticastSupport.java
-java MulticastChat
+```bash
+javac -encoding UTF-8 *.java
+java MulticastChat Anna        # terminale 1
+java MulticastChat Bruno       # terminale 2
 ```
 
-Il comando di avvio funziona come chat solo dopo il completamento del TODO. Prendi spunto dall'[esercizio a](../a-UDPMulticast/README.md) e dalle regole della [guida multicast](../../09-Broadcast-Multicast.md), non da vecchie cartelle ES04.
+Output atteso nel terminale di Bruno, mentre Anna scrive due righe ed esce (prova sul solo PC):
+```text
+Chat su 239.255.0.3:6020 come 'Bruno' (interfaccia lo). /quit per uscire.
+* Anna entra nella chat (127.0.0.1)
+[Anna] ciao a tutti
+[Anna] una riga con caffè e | barra
+* Anna lascia la chat
+```
 
-Prova due istanze, nomi uguali con identità diverse, messaggi accentati, corto→lungo, una sequenza di invii, uscita di un utente mentre l'altro continua, EOF console e dati malformati. Perdita e riordino sono possibili: registra le sequenze osservate invece di dichiarare la chat affidabile.
+| # | Prova | Esito atteso |
+|---|---|---|
+| 1 | Due istanze sullo stesso PC | Ognuna vede i messaggi dell'altra e non i propri |
+| 2 | Due istanze con lo **stesso nome** | Restano distinte grazie all'id |
+| 3 | Messaggi con accenti, emoji e il carattere `|` | Visualizzati correttamente |
+| 4 | Messaggio oltre 1024 byte | Rifiutato localmente con un avviso |
+| 5 | `/quit` di un utente | L'altro vede "lascia la chat" e continua |
+| 6 | Fine dell'input (Ctrl+D / Ctrl+Z) | Stessa uscita ordinata di `/quit` |
+| 7 | Datagramma malformato inviato con `MulticastSender` dell'esempio 10.01 sulla porta 6020 | Scartato, la chat continua |
+| 8 | Tre istanze su **tre PC** | Tutti vedono tutti |
 
-Consegna sorgenti, specifica del formato, ciclo di vita dei thread, comandi e risultati. Valutazione: protocollo e identità 30%, ricezione concorrente 25%, uscita/risorse 25%, prove e documentazione 20%.
+## Valutazione
+Protocollo e identità 30% · ricezione concorrente e sequenze 25% · uscita e gestione delle risorse 25% · prove e documentazione 20%.
 
-[Indice esercizi](../README.md) · [Dopo: discovery](../c-DiscoveryBroadcast/README.md)
+[Indice esercizi](../README.md) · [Esercizio successivo: discovery](../c-DiscoveryBroadcast/README.md)

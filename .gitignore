@@ -30,6 +30,9 @@ SPECIFICHE.md
 
 tmp/
 
+# Soluzioni degli esercizi: restano solo in locale (per il docente).
+soluzioni/
+
 # Modulo 04: pubblicare gli esercizi a, b, c, d e il loro indice.
 # Le altre esercitazioni rimangono disponibili localmente.
 /04-Multithread/esercizi/*

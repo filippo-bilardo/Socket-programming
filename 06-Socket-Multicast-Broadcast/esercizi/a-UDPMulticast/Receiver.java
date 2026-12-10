@@ -1,51 +1,58 @@
 /**
- * 06-Socket-Multicast-Broadcast/esercizi/a-UDPMulticast/Receiver.java
+ * Nome dell'Esempio: Esercizio a - ricevitore multicast (soluzione di riferimento)
+ * Guida di Riferimento: 10-Socket-Multicast-Java.md
  *
- * Obiettivo: Ricevere datagrammi aderendo al gruppo sulla corretta interfaccia locale.
- * Protocollo: Testo UTF-8, massimo 1024 byte; default 239.255.0.1:19876.
- * Parametri: porta, gruppo, conteggio (facoltativi; conteggio 0 = continuo).
+ * Obiettivo: Aderire al gruppo 239.255.0.10:6010, stampare ogni messaggio con il mittente
+ * e terminare con "bye", lasciando il gruppo.
  *
- * Compilazione dalla cartella del file: javac -encoding UTF-8 *.java
- * Avvio:
- *   java Receiver 19876 239.255.0.1 3
+ * Spiegazione:
+ * 1. MulticastSupport.receiver(): SO_REUSEADDR, bind, join sull'interfaccia scelta.
+ *    Si possono avviare più ricevitori sullo stesso PC.
+ * 2. setLength() prima di ogni receive: dopo un messaggio corto il successivo, più lungo,
+ *    non deve essere troncato.
+ * 3. Buffer di 1025 byte: un datagramma di 1025 byte indica un messaggio oltre il limite.
+ * 4. leaveGroup() nel finally.
  *
- * bye termina questo ricevitore. Un conteggio finito attiva il timeout; UDP può perdere messaggi.
+ * Compilazione: javac -encoding UTF-8 *.java
+ * Avvio: java Receiver [porta] [gruppo]
+ *
+ * Output atteso con i messaggi "a", "Un messaggio più lungo, con caffè" e "bye":
+ *   PRONTO 239.255.0.10:6010 interfaccia=eth0
+ *   [192.168.1.20] a
+ *   [192.168.1.20] Un messaggio più lungo, con caffè
+ *   [192.168.1.20] bye
+ *   FINE: lasciato il gruppo 239.255.0.10
+ *
+ * @author Socket Programming Course
+ * @version 1.0
  */
 
 import java.net.*;
 import java.nio.charset.StandardCharsets;
-/** java Receiver [porta] [gruppo] [numero-messaggi; 0=illimitato] */
+
 public class Receiver {
-    // Legge i parametri della console e avvia il ruolo previsto da questa classe.
     public static void main(String[] args) throws Exception {
-        int port = args.length > 0 ? Integer.parseInt(args[0]) : 19876;
-        InetAddress group = MulticastSupport.group(args.length > 1 ? args[1] : "239.255.0.1");
-        int limit = args.length > 2 ? Integer.parseInt(args[2]) : 0;
-        // Valida i parametri prima di aprire il socket o iniziare il ciclo di invio.
-        if (port < 1 || port > 65535 || limit < 0) throw new IllegalArgumentException("Parametri non validi");
+        int port = args.length > 0 ? Integer.parseInt(args[0]) : 6010;
+        InetAddress group = MulticastSupport.group(args.length > 1 ? args[1] : "239.255.0.10");
         NetworkInterface ni = MulticastSupport.networkInterface();
-        // L’utility prepara riuso della porta, bind e join del gruppo sull’interfaccia scelta.
+
         try (MulticastSocket socket = MulticastSupport.receiver(group, port, ni)) {
-            // Una prova con conteggio finito deve terminare anche se UDP perde uno dei messaggi attesi.
-            if (limit > 0) socket.setSoTimeout(5000);
             System.out.println("PRONTO " + group.getHostAddress() + ":" + port + " interfaccia=" + ni.getName());
-            // Il byte aggiuntivo permette di riconoscere un payload che supera il limite applicativo di 1024 byte.
-            byte[] data = new byte[1025];
-            DatagramPacket packet = new DatagramPacket(data, data.length);
+            byte[] buffer = new byte[1025];
+            DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
             try {
-                for (int count = 0; limit == 0 || count < limit; count++) {
-                    // Ripristina la capacità prima della nuova ricezione: il datagramma precedente potrebbe essere più corto.
-                    packet.setLength(data.length);
-                    // Attesa bloccante di un datagramma; il pacchetto riceve anche indirizzo e porta del mittente.
+                while (true) {
+                    packet.setLength(buffer.length);
                     socket.receive(packet);
-                    if (packet.getLength() > 1024) { System.err.println("SCARTATO oltre 1024 byte"); count--; continue; }
-                    String message = new String(data, 0, packet.getLength(), StandardCharsets.UTF_8);
-                    // Decodifica solo i byte effettivamente ricevuti, senza leggere la parte inutilizzata del buffer.
-                    System.out.println("RICEVUTO " + message);
-                    if (message.equals("bye")) break;
+                    if (packet.getLength() > 1024) { System.out.println("SCARTATO messaggio oltre 1024 byte"); continue; }
+                    String text = new String(buffer, 0, packet.getLength(), StandardCharsets.UTF_8);
+                    System.out.println("[" + packet.getAddress().getHostAddress() + "] " + text);
+                    if (text.equals("bye")) break;
                 }
-            // Il leave usa la stessa coppia gruppo/interfaccia del join; la chiusura del socket segue automaticamente.
-            } finally { socket.leaveGroup(new InetSocketAddress(group, port), ni); }
+            } finally {
+                socket.leaveGroup(new InetSocketAddress(group, port), ni);
+                System.out.println("FINE: lasciato il gruppo " + group.getHostAddress());
+            }
         }
     }
 }
